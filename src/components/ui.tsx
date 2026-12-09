@@ -7,7 +7,7 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900",
+        "rounded-xl border border-zinc-200/80 bg-[#fffdfa] shadow-sm shadow-vinho-escuro/5 dark:border-zinc-800 dark:bg-zinc-900",
         className,
       )}
       {...p}
@@ -17,9 +17,9 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
 
 export function CardHeader({ title, action, sub }: { title: string; sub?: string; action?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
-      <div>
-        <h3 className="text-sm font-semibold">{title}</h3>
+    <div className="flex items-start justify-between gap-4 rounded-t-xl border-b border-zinc-200/70 bg-zinc-50 px-5 py-4 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="border-l-2 border-vinho pl-3 dark:border-brand-400">
+        <h3 className="text-sm font-semibold text-vinho-escuro dark:text-zinc-100">{title}</h3>
         {sub && <p className="mt-0.5 text-xs text-zinc-500">{sub}</p>}
       </div>
       {action}
@@ -29,12 +29,14 @@ export function CardHeader({ title, action, sub }: { title: string; sub?: string
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="banner relative mb-6 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-2xl bg-gradient-to-br from-vinho-escuro to-vinho px-6 py-6 text-creme shadow-lg shadow-vinho-escuro/20 sm:px-8 sm:py-7">
+      <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-areia/10" />
+      <div className="pointer-events-none absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-taupe/10" />
+      <div className="relative">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-zinc-500">{sub}</p>}
+        {sub && <p className="mt-1 text-sm text-areia/80">{sub}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="relative flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -43,7 +45,7 @@ type Variante = "primary" | "secondary" | "ghost" | "danger" | "success";
 const VAR: Record<Variante, string> = {
   primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-sm",
   secondary:
-    "border border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
+    "border border-zinc-200 bg-[#fffdfa] text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
   ghost: "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
   danger: "bg-rose-600 text-white hover:bg-rose-700",
   success: "bg-emerald-600 text-white hover:bg-emerald-700",
@@ -61,6 +63,7 @@ export function Button({
         "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:opacity-50",
         size === "sm" ? "h-8 px-3 text-xs" : "h-9 px-4 text-sm",
         VAR[variant],
+        `btn-${variant}`,
         className,
       )}
       {...p}
@@ -78,6 +81,7 @@ export function LinkButton({
       className={cn(
         "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition",
         VAR[variant],
+        `btn-${variant}`,
         className,
       )}
       {...p}

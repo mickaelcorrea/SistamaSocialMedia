@@ -8,7 +8,7 @@ import { clientes, getCliente, transacoes } from "@/lib/mock";
 import { brl, cn, dataCurta } from "@/lib/utils";
 
 const COR = { pago: "emerald", pendente: "amber", atrasado: "rose" } as const;
-const PALETA = ["#7444f5", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899", "#64748b"];
+const PALETA = ["#531b24", "#8a3b44", "#c6b7a2", "#ad6168", "#7d6c5e", "#e2d5c3"];
 
 export default function FinanceiroPage() {
   const [aba, setAba] = useState<"todas" | "receita" | "despesa">("todas");

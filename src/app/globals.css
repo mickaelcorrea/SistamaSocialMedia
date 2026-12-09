@@ -2,19 +2,44 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+  Paleta da marca:
+  #531B24 vinho profundo · #6A2931 vinho · #C6B7A2 taupe · #E7D8C3 areia · #F3ECE2 creme
+*/
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-brand-50: #f3f0ff;
-  --color-brand-100: #e9e3ff;
-  --color-brand-200: #d4caff;
-  --color-brand-300: #b4a2ff;
-  --color-brand-400: #9171ff;
-  --color-brand-500: #7444f5;
-  --color-brand-600: #6230e0;
-  --color-brand-700: #5225bd;
-  --color-brand-800: #43209a;
-  --color-brand-900: #381d7c;
+
+  --color-vinho-escuro: #531b24;
+  --color-vinho: #6a2931;
+  --color-taupe: #c6b7a2;
+  --color-areia: #e7d8c3;
+  --color-creme: #f3ece2;
+
+  /* Escala da marca derivada do vinho */
+  --color-brand-50: #faf2f1;
+  --color-brand-100: #f3e2e1;
+  --color-brand-200: #e6c4c4;
+  --color-brand-300: #d09a9d;
+  --color-brand-400: #ad6168;
+  --color-brand-500: #8a3b44;
+  --color-brand-600: #6a2931;
+  --color-brand-700: #531b24;
+  --color-brand-800: #42151c;
+  --color-brand-900: #2e0f14;
+
+  /* Neutros quentes (substituem o cinza frio em todas as telas) */
+  --color-zinc-50: #f8f3ec;
+  --color-zinc-100: #efe6da;
+  --color-zinc-200: #e2d5c3;
+  --color-zinc-300: #c6b7a2;
+  --color-zinc-400: #a5937e;
+  --color-zinc-500: #7d6c5e;
+  --color-zinc-600: #5e4e46;
+  --color-zinc-700: #463834;
+  --color-zinc-800: #33262a;
+  --color-zinc-900: #261a1e;
+  --color-zinc-950: #1b1215;
 }
 
 html {
@@ -25,11 +50,39 @@ html.dark {
 }
 
 body {
-  @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  @apply bg-creme text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
 }
 
-/* scrollbars discretas */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(161 161 170 / 0.4) transparent;
+  scrollbar-color: rgb(165 147 126 / 0.5) transparent;
+}
+
+/* Faixa de cabeçalho em vinho: controles claros sobre fundo escuro.
+   Fora de @layer para vencer as utilidades do Tailwind. */
+.banner .btn-primary {
+  background: var(--color-creme);
+  color: var(--color-vinho-escuro);
+}
+.banner .btn-primary:hover {
+  background: #fff;
+}
+.banner .btn-secondary,
+.banner select {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--color-creme);
+  border-color: rgb(243 236 226 / 0.25);
+}
+.banner .btn-secondary:hover,
+.banner select:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.banner select option {
+  color: #261a1e;
+}
+.banner button[aria-label="Alternar tema claro/escuro"] {
+  color: var(--color-areia);
+}
+.banner button[aria-label="Alternar tema claro/escuro"]:hover {
+  background: rgb(255 255 255 / 0.1);
 }

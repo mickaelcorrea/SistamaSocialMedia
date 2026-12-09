@@ -45,7 +45,7 @@ export default function ConfiguracoesPage() {
             <div className="sm:col-span-2"><Label>Nome da agência</Label><Input defaultValue={organizacao.nome} /></div>
             <div><Label>CNPJ</Label><Input placeholder="00.000.000/0001-00" /></div>
             <div><Label>E-mail de contato</Label><Input defaultValue="contato@studiolumen.com.br" /></div>
-            <div><Label>Cor principal</Label><div className="flex gap-2">{["#7444f5", "#0ea5e9", "#10b981", "#f43f5e", "#18181b"].map((c, i) => <button key={c} className={cn("h-8 w-8 rounded-full ring-offset-2 dark:ring-offset-zinc-900", i === 0 && "ring-2 ring-zinc-400")} style={{ background: c }} />)}</div></div>
+            <div><Label>Cor principal</Label><div className="flex gap-2">{["#6a2931", "#531b24", "#c6b7a2", "#e7d8c3", "#261a1e"].map((c, i) => <button key={c} className={cn("h-8 w-8 rounded-full ring-offset-2 dark:ring-offset-zinc-900", i === 0 && "ring-2 ring-zinc-400")} style={{ background: c }} />)}</div></div>
             <div><Label>Logotipo</Label><Button variant="secondary" size="sm">Enviar logo</Button></div>
           </div>
           <div className="flex justify-end border-t border-zinc-100 px-5 py-3 dark:border-zinc-800"><Button>Salvar</Button></div>

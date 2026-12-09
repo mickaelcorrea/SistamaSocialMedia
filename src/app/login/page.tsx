@@ -27,7 +27,7 @@ export default function LoginPage() {
           </div>
         </form>
       </div>
-      <div className="hidden bg-gradient-to-br from-brand-600 via-brand-700 to-fuchsia-700 p-16 text-white lg:flex lg:flex-col lg:justify-end">
+      <div className="hidden bg-gradient-to-br from-vinho via-vinho-escuro to-[#2e0f14] p-16 text-white lg:flex lg:flex-col lg:justify-end">
         <p className="text-3xl font-semibold leading-tight">“Reduzi pela metade o tempo que eu gastava cobrando aprovação de cliente.”</p>
         <p className="mt-4 text-sm text-white/70">Depoimento ilustrativo do protótipo</p>
       </div>

@@ -37,12 +37,12 @@ export function PortalAprovacao({
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <header className="bg-gradient-to-r from-vinho-escuro to-vinho text-creme">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
           <ClienteLogo nome={cli.empresa} cor={cli.cor} />
           <div className="flex-1">
             <p className="font-semibold">{cli.empresa}</p>
-            <p className="text-xs text-zinc-500">Conteúdos preparados por {organizacao.nome}</p>
+            <p className="text-xs text-areia/80">Conteúdos preparados por {organizacao.nome}</p>
           </div>
           {modo === "link" ? (
             <Badge cor="zinc"><ShieldCheck size={12} /> Link seguro{expira && ` · válido até ${dataLonga(expira)}`}</Badge>

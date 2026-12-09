@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Building2, TrendingUp, UserMinus, AlertCircle, Pencil, Plus, Sparkles, HardDrive } from "lucide-react";
 import { Logo, ThemeToggle } from "@/components/shell";
-import { Badge, Button, Card, CardHeader, Input, Label, StatCard } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Input, Label, PageHeader, StatCard } from "@/components/ui";
 import { BarChart } from "@/components/charts";
 import { assinantes, mrrHistorico, planosSaaS } from "@/lib/mock";
 import { brl, dataCurta } from "@/lib/utils";
@@ -25,7 +25,7 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-creme/85 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
           <Logo />
           <Badge cor="rose">Superadmin</Badge>
@@ -37,10 +37,9 @@ export default function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-6 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Painel da plataforma</h1>
-        <p className="mt-1 text-sm text-zinc-500">Dados administrativos do SaaS, separados dos dados dos assinantes</p>
+        <PageHeader title="Painel da plataforma" sub="Dados administrativos do SaaS, separados dos dados dos assinantes" />
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="MRR" valor={brl(mrr)} detalhe={`ARR ${brl(mrr * 12)}`} icon={<TrendingUp size={18} />} tom="brand" />
           <StatCard label="Assinantes" valor={total} detalhe="+18 novos em dezembro" icon={<Building2 size={18} />} />
           <StatCard label="Churn mensal" valor="2,4%" detalhe="6 cancelamentos em 30 dias" icon={<UserMinus size={18} />} tom="amber" />
