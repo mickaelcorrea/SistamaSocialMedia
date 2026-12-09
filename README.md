@@ -15,6 +15,14 @@ npm run dev
 
 Abra http://localhost:3000.
 
+## Ver online (GitHub Pages)
+
+O workflow `.github/workflows/pages.yml` gera o site estático e publica a cada push na `main`.
+Para ativar, uma vez só: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+O endereço fica `https://mickaelcorrea.github.io/SistamaSocialMedia/`.
+
+> Em conta gratuita do GitHub, o Pages só funciona com o repositório público.
+
 ## Telas
 
 | Rota | O que mostra |
