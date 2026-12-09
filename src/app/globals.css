@@ -86,3 +86,7 @@ body {
 .banner button[aria-label="Alternar tema claro/escuro"]:hover {
   background: rgb(255 255 255 / 0.1);
 }
+.banner .logo-mark {
+  background: var(--color-creme);
+  color: var(--color-vinho-escuro);
+}

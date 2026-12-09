@@ -34,7 +34,7 @@ export function Logo({ className }: { className?: string }) {
   // Cor do texto herdada: creme no menu vinho, escura nas páginas claras
   return (
     <Link href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-creme to-taupe text-sm font-bold text-vinho-escuro">
+      <span className="logo-mark grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-vinho to-vinho-escuro text-sm font-bold text-creme">
         P
       </span>
       <span className="text-lg">Pauta</span>
@@ -77,8 +77,8 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
               ativo
-                ? "bg-creme font-medium text-vinho-escuro shadow-sm"
-                : "text-areia/80 hover:bg-white/10 hover:text-creme",
+                ? "bg-brand-50 font-medium text-vinho dark:bg-brand-900/40 dark:text-brand-200"
+                : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800",
             )}
           >
             <Icon size={18} />
@@ -96,28 +96,28 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 function SidebarConteudo({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
-      <div className="flex h-16 items-center px-5 text-creme">
+      <div className="flex h-16 items-center px-5">
         <Logo />
       </div>
-      <div className="mx-3 mb-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-        <p className="text-[11px] text-taupe">Organização</p>
-        <p className="text-sm font-medium text-creme">{organizacao.nome}</p>
+      <div className="mx-3 mb-2 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-800">
+        <p className="text-[11px] uppercase tracking-wide text-zinc-400">Organização</p>
+        <p className="text-sm font-medium">{organizacao.nome}</p>
       </div>
       <Nav onNavigate={onNavigate} />
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
         <Link
           href="/admin"
-          className="mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-taupe hover:bg-white/10 hover:text-creme"
+          className="mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
         >
           <ShieldCheck size={16} /> Painel do superadmin (demo)
         </Link>
-        <div className="rounded-lg bg-white/10 p-3">
-          <p className="text-xs font-medium text-creme">Plano {organizacao.plano}</p>
-          <p className="mt-0.5 text-[11px] text-taupe">
+        <div className="rounded-lg bg-gradient-to-br from-brand-50 to-areia/60 p-3 dark:from-brand-900/30 dark:to-zinc-900">
+          <p className="text-xs font-medium">Plano {organizacao.plano}</p>
+          <p className="mt-0.5 text-[11px] text-zinc-500">
             {organizacao.uso.clientes}/{organizacao.limites.clientes} clientes ·{" "}
             {organizacao.uso.creditosIA}/{organizacao.limites.creditosIA} créditos IA
           </p>
-          <Link href="/configuracoes" className="mt-2 inline-block text-xs font-medium text-areia hover:text-white">
+          <Link href="/configuracoes" className="mt-2 inline-block text-xs font-medium text-vinho dark:text-brand-300">
             Fazer upgrade →
           </Link>
         </div>
@@ -130,15 +130,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-gradient-to-b from-vinho-escuro to-[#3f141b] lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-[#fffdfa] lg:flex dark:border-zinc-800 dark:bg-zinc-900">
         <SidebarConteudo />
       </aside>
 
       {aberto && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setAberto(false)} />
-          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-gradient-to-b from-vinho-escuro to-[#3f141b]">
-            <button className="absolute right-3 top-4 p-2 text-creme" onClick={() => setAberto(false)} aria-label="Fechar menu">
+          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-[#fffdfa] dark:bg-zinc-900">
+            <button className="absolute right-3 top-4 p-2" onClick={() => setAberto(false)} aria-label="Fechar menu">
               <X size={18} />
             </button>
             <SidebarConteudo onNavigate={() => setAberto(false)} />
