@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pauta: SaaS de gestão para Social Media (protótipo)
 
-## Getting Started
+Protótipo visual navegável do SaaS para profissionais e agências de Social Media.
+**Não tem backend**: todos os dados são fictícios (`src/lib/mock.ts`) e as ações acontecem só na tela.
+O objetivo é validar fluxos e telas antes de construir banco, autenticação e pagamentos.
 
-First, run the development server:
+> "Pauta" é um nome provisório.
+
+## Como rodar
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Telas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Rota | O que mostra |
+| --- | --- |
+| `/` | Página comercial com recursos e planos |
+| `/login`, `/cadastro` | Login e cadastro em etapas (conta → organização → plano) |
+| `/dashboard` | Indicadores, próximas publicações, prazos, faturamento e produtividade |
+| `/clientes`, `/clientes/[id]` | CRM com briefing, identidade visual, contrato, conteúdos, tarefas e arquivos |
+| `/calendario` | Visão de mês, semana e lista, com filtros e **arrastar para reagendar** |
+| `/conteudos` | Kanban do fluxo de produção (ideia → publicado) |
+| `/conteudos/[id]`, `/conteudos/novo` | Editor com checklist, comentários internos, versões e geração com IA |
+| `/aprovacoes` | Fila de aprovação, links seguros (copiar/revogar) e histórico de decisões |
+| `/aprovar/[token]` | **Página pública** de aprovação por link, sem login (ex.: `/aprovar/aurora-7f3k2`) |
+| `/portal` | Portal do cliente com login |
+| `/ia` | Assistente de IA usando o briefing do cliente, com controle de créditos |
+| `/relatorios` | Métricas, gráfico de seguidores, melhores posts e análise para o PDF |
+| `/tarefas` | Quadro de tarefas por responsável e cliente |
+| `/biblioteca` | Arquivos por cliente e pasta, com uso de armazenamento |
+| `/financeiro` | Receitas, despesas, inadimplência e faturamento por cliente |
+| `/propostas`, `/contratos` | Propostas a partir do catálogo e contratos |
+| `/configuracoes` | Organização, equipe e permissões por papel, redes sociais, notificações e plano |
+| `/admin` | Painel do superadministrador: MRR, churn, planos editáveis, assinantes e logs |
 
-## Learn More
+## Regras de negócio já simuladas
 
-To learn more about Next.js, take a look at the following resources:
+- Arrastar um conteúdo **aprovado** no calendário cria uma nova versão e o devolve para aprovação.
+- Editar um conteúdo aprovado exige criar nova versão.
+- O portal do cliente só recebe conteúdos daquele cliente.
+- Pedir alteração ou reprovar exige comentário.
+- Limites do plano (clientes, colaboradores, armazenamento, créditos de IA) aparecem nas telas.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Next.js 16 (App Router) + React 19 + TypeScript
+- Tailwind CSS 4, modo claro e escuro
+- Ícones: lucide-react
 
-## Deploy on Vercel
+## Próximas etapas
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Validar telas e fluxos com usuários reais.
+2. Base SaaS: PostgreSQL + Prisma, Auth.js, organizações (multi-tenant), papéis e convites.
+3. Trocar os mocks por dados reais, módulo por módulo.
+4. Pagamentos (Asaas ou Mercado Pago) com webhooks.
+5. IA e integrações com redes sociais.

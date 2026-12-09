@@ -1,69 +1,102 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Check, CalendarDays, CheckCircle2, Sparkles, BarChart3, Users, Wallet } from "lucide-react";
+import { Logo, ThemeToggle } from "@/components/shell";
+import { LinkButton } from "@/components/ui";
+import { planosSaaS } from "@/lib/mock";
+import { brl } from "@/lib/utils";
+
+const RECURSOS = [
+  { icon: CalendarDays, t: "Calendário editorial", d: "Planeje todos os clientes num só lugar e reagende arrastando." },
+  { icon: CheckCircle2, t: "Aprovação sem atrito", d: "O cliente aprova por login ou por um link seguro, sem criar conta." },
+  { icon: Sparkles, t: "IA com o briefing", d: "Legendas, roteiros e ideias no tom de voz de cada cliente." },
+  { icon: BarChart3, t: "Relatórios em PDF", d: "Métricas, melhores posts e recomendações com a sua marca." },
+  { icon: Users, t: "Equipe e permissões", d: "Cada colaborador vê só os clientes e módulos liberados." },
+  { icon: Wallet, t: "Financeiro e propostas", d: "Mensalidades, inadimplência, propostas e contratos." },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-white dark:bg-zinc-950">
+      <header className="mx-auto flex max-w-6xl items-center gap-4 px-6 py-5">
+        <Logo />
+        <nav className="ml-8 hidden gap-6 text-sm text-zinc-600 md:flex dark:text-zinc-400">
+          <a href="#recursos">Recursos</a>
+          <a href="#planos">Planos</a>
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/login" className="px-3 text-sm font-medium">Entrar</Link>
+          <LinkButton href="/cadastro">Teste grátis</LinkButton>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      <section className="mx-auto max-w-6xl px-6 pb-20 pt-16 text-center">
+        <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-200">
+          Feito para Social Medias e agências
+        </span>
+        <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">
+          Planejamento, aprovação e relatórios dos seus clientes num só lugar
+        </h1>
+        <p className="mx-auto mt-5 max-w-xl text-lg text-zinc-500">
+          Pare de caçar aprovação no WhatsApp e planilha de pauta. Organize a produção, deixe o cliente aprovar com um clique e mostre resultado.
+        </p>
+        <div className="mt-8 flex justify-center gap-3">
+          <LinkButton href="/cadastro" className="h-11 px-6">Começar 14 dias grátis</LinkButton>
+          <LinkButton href="/dashboard" variant="secondary" className="h-11 px-6">Ver demonstração</LinkButton>
         </div>
-      </main>
+        <div className="mx-auto mt-14 max-w-5xl overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 p-2 shadow-2xl shadow-brand-500/10 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="grid grid-cols-7 gap-1 rounded-xl bg-white p-3 text-left dark:bg-zinc-950">
+            {Array.from({ length: 21 }, (_, i) => (
+              <div key={i} className="h-20 rounded-md border border-zinc-100 p-1.5 dark:border-zinc-800">
+                <span className="text-[10px] text-zinc-400">{i + 1}</span>
+                {[2, 5, 8, 9, 12, 15, 17, 19].includes(i) && (
+                  <div className={`mt-1 h-3 rounded ${["bg-brand-200", "bg-amber-200", "bg-emerald-200", "bg-sky-200"][i % 4]} dark:opacity-60`} />
+                )}
+                {[5, 12, 17].includes(i) && <div className="mt-1 h-3 w-2/3 rounded bg-rose-200 dark:opacity-60" />}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="recursos" className="border-t border-zinc-100 bg-zinc-50 py-20 dark:border-zinc-900 dark:bg-zinc-900/40">
+        <div className="mx-auto grid max-w-6xl gap-8 px-6 sm:grid-cols-2 lg:grid-cols-3">
+          {RECURSOS.map(({ icon: Icon, t, d }) => (
+            <div key={t}>
+              <span className="inline-grid h-10 w-10 place-items-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-200"><Icon size={20} /></span>
+              <h3 className="mt-4 font-semibold">{t}</h3>
+              <p className="mt-1 text-sm text-zinc-500">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="planos" className="mx-auto max-w-6xl px-6 py-20">
+        <h2 className="text-center text-3xl font-semibold tracking-tight">Planos que crescem com você</h2>
+        <p className="mt-2 text-center text-zinc-500">Mensal ou anual com 2 meses grátis. Cancele quando quiser.</p>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {planosSaaS.map((p) => (
+            <div key={p.id} className={`rounded-2xl border p-6 ${p.id === "pro" ? "border-brand-500 shadow-lg shadow-brand-500/10" : "border-zinc-200 dark:border-zinc-800"}`}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold">{p.nome}</h3>
+                {p.id === "pro" && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-medium text-white">Mais escolhido</span>}
+              </div>
+              <p className="mt-4 text-4xl font-semibold">{brl(p.mensal)}<span className="text-base font-normal text-zinc-500">/mês</span></p>
+              <p className="text-xs text-zinc-500">ou {brl(p.anual)}/ano</p>
+              <ul className="mt-6 space-y-2 text-sm">
+                {[`Até ${p.clientes} clientes`, `${p.colaboradores} colaborador${p.colaboradores > 1 ? "es" : ""}`, `${p.armazenamentoGb} GB de arquivos`, `${p.creditosIA.toLocaleString("pt-BR")} créditos de IA/mês`, "Portal e links de aprovação", "Relatórios em PDF"].map((f) => (
+                  <li key={f} className="flex gap-2"><Check size={16} className="text-emerald-500" /> {f}</li>
+                ))}
+              </ul>
+              <LinkButton href="/cadastro" variant={p.id === "pro" ? "primary" : "secondary"} className="mt-6 w-full">Assinar {p.nome}</LinkButton>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="border-t border-zinc-100 py-8 text-center text-xs text-zinc-400 dark:border-zinc-900">
+        Pauta (nome provisório) · protótipo de navegação, sem backend
+      </footer>
     </div>
   );
 }
