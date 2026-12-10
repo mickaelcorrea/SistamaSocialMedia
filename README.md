@@ -13,7 +13,7 @@ Sistema para profissionais e agências de Social Media: clientes, calendário ed
 | Clientes (cadastro, briefing, contrato, busca) | **Funcionando** com banco |
 | Demais telas (calendário, conteúdos, aprovações, IA, financeiro...) | Protótipo com dados de exemplo |
 
-O protótipo navegável original continua publicado em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`.
+O protótipo navegável original fica em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`. Para republicá-lo: aba Actions → "Publicar protótipo no GitHub Pages" → Run workflow. Em Settings → Pages, a origem precisa estar como **GitHub Actions**.
 
 ## Stack
 
