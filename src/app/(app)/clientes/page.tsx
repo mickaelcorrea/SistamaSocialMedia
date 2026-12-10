@@ -1,173 +1,96 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { Plus, Search, X } from "lucide-react";
-import { Badge, Button, Card, ClienteLogo, Input, Label, PageHeader, Select, Textarea } from "@/components/ui";
-import { clientes as base, conteudos, organizacao, type Cliente } from "@/lib/mock";
-import { brl, CANAL_LABEL } from "@/lib/utils";
+import { Plus, Users } from "lucide-react";
+import { Badge, Card, ClienteLogo, LinkButton, PageHeader } from "@/components/ui";
+import { FiltrosClientes } from "@/components/clientes/filtros";
+import { obterContexto } from "@/server/contexto";
+import { listarClientes } from "@/server/clientes";
+import { pode } from "@/lib/permissions";
+import { organizacao as planoDemo } from "@/lib/mock";
+import { brlCentavos, CANAL_LABEL } from "@/lib/utils";
 
 const COR_STATUS = { ativo: "emerald", pausado: "amber", inativo: "zinc" } as const;
+const NOME_CANAL: Record<string, string> = { ...CANAL_LABEL, youtube: "YouTube" };
 
-export default function ClientesPage() {
-  const [lista, setLista] = useState<Cliente[]>(base);
-  const [busca, setBusca] = useState("");
-  const [status, setStatus] = useState("todos");
-  const [modal, setModal] = useState(false);
+export default async function ClientesPage({ searchParams }: PageProps<"/clientes">) {
+  const ctx = await obterContexto();
+  const sp = await searchParams;
+  const busca = typeof sp.busca === "string" ? sp.busca : "";
+  const status = typeof sp.status === "string" ? sp.status : "";
 
-  const filtrados = lista.filter(
-    (c) =>
-      (status === "todos" || c.status === status) &&
-      (c.empresa + c.responsavel + c.segmento).toLowerCase().includes(busca.toLowerCase()),
-  );
-
-  function salvar(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const novo: Cliente = {
-      ...base[0],
-      id: `c${lista.length + 1}`,
-      empresa: String(f.get("empresa")),
-      responsavel: String(f.get("responsavel")),
-      segmento: String(f.get("segmento")),
-      email: String(f.get("email")),
-      whatsapp: String(f.get("whatsapp")),
-      instagram: String(f.get("instagram")),
-      valor: Number(f.get("valor")) || 0,
-      status: "ativo",
-      cor: "bg-violet-600",
-    };
-    setLista([novo, ...lista]);
-    setModal(false);
-  }
-
-  const noLimite = lista.length >= organizacao.limites.clientes;
+  const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
+  const [lista, todos] = await Promise.all([
+    listarClientes(ator, { busca, status }),
+    busca || status ? listarClientes(ator) : null,
+  ]);
+  const total = (todos ?? lista).length;
+  const limite = planoDemo.limites.clientes;
+  const podeCriar = pode(ctx.papel, "cliente", "create") && total < limite;
 
   return (
     <>
       <PageHeader
         title="Clientes"
-        sub={`${lista.length} de ${organizacao.limites.clientes} clientes do plano ${organizacao.plano}`}
+        sub={`${total} de ${limite} clientes do plano ${planoDemo.plano}`}
         actions={
-          <Button onClick={() => setModal(true)} disabled={noLimite}>
-            <Plus size={16} /> Novo cliente
-          </Button>
+          podeCriar ? (
+            <LinkButton href="/clientes/novo">
+              <Plus size={16} /> Novo cliente
+            </LinkButton>
+          ) : undefined
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-3">
-        <div className="relative w-full max-w-xs">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou segmento" className="pl-9" />
-        </div>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="todos">Todos os status</option>
-          <option value="ativo">Ativos</option>
-          <option value="pausado">Pausados</option>
-          <option value="inativo">Inativos</option>
-        </Select>
-      </div>
+      <FiltrosClientes busca={busca} status={status} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filtrados.map((c) => {
-          const qtd = conteudos.filter((p) => p.clienteId === c.id && p.data.startsWith("2026-12")).length;
-          const pend = conteudos.filter((p) => p.clienteId === c.id && p.status === "aguardando").length;
-          return (
+      {total === 0 ? (
+        <Card className="flex flex-col items-center px-6 py-16 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-vinho dark:bg-brand-900/40 dark:text-brand-200">
+            <Users size={22} />
+          </span>
+          <h2 className="mt-4 font-semibold">Nenhum cliente ainda</h2>
+          <p className="mt-1 max-w-sm text-sm text-zinc-500">
+            Cadastre o primeiro cliente com o briefing, os canais e o valor do contrato. Ele será a base do calendário e das aprovações.
+          </p>
+          {podeCriar && (
+            <LinkButton href="/clientes/novo" className="mt-5">
+              <Plus size={16} /> Cadastrar cliente
+            </LinkButton>
+          )}
+        </Card>
+      ) : lista.length === 0 ? (
+        <p className="py-10 text-center text-sm text-zinc-500">Nenhum cliente encontrado com esses filtros.</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {lista.map((c) => (
             <Link key={c.id} href={`/clientes/${c.id}`}>
               <Card className="h-full p-5 transition hover:border-brand-300 hover:shadow-md dark:hover:border-brand-700">
                 <div className="flex items-start gap-3">
                   <ClienteLogo nome={c.empresa} cor={c.cor} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{c.empresa}</p>
-                    <p className="text-xs text-zinc-500">
-                      {c.segmento} · {c.responsavel}
+                    <p className="truncate text-xs text-zinc-500">
+                      {[c.segmento, c.responsavel].filter(Boolean).join(" · ") || "Sem segmento"}
                     </p>
                   </div>
                   <Badge cor={COR_STATUS[c.status]}>{c.status}</Badge>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex min-h-6 flex-wrap gap-1.5">
                   {c.canais.map((k) => (
                     <span key={k} className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                      {CANAL_LABEL[k]}
+                      {NOME_CANAL[k] ?? k}
                     </span>
                   ))}
                 </div>
-                <div className="mt-4 grid grid-cols-3 border-t border-zinc-100 pt-4 text-center dark:border-zinc-800">
-                  <div>
-                    <p className="text-sm font-semibold">{qtd}</p>
-                    <p className="text-[11px] text-zinc-500">no mês</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">{pend}</p>
-                    <p className="text-[11px] text-zinc-500">p/ aprovar</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">{brl(c.valor)}</p>
-                    <p className="text-[11px] text-zinc-500">vence dia {c.vencimento}</p>
-                  </div>
+                <div className="mt-4 flex justify-between border-t border-zinc-100 pt-4 text-sm dark:border-zinc-800">
+                  <span className="text-zinc-500">{c.servicos.length} serviço(s)</span>
+                  <span className="font-semibold tabular-nums">
+                    {brlCentavos(c.valorMensalCentavos)}
+                    {c.vencimentoDia && <span className="ml-1 text-xs font-normal text-zinc-500">· dia {c.vencimentoDia}</span>}
+                  </span>
                 </div>
               </Card>
             </Link>
-          );
-        })}
-      </div>
-
-      {modal && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setModal(false)}>
-          <Card className="max-h-[90vh] w-full max-w-2xl overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <form onSubmit={salvar}>
-              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
-                <h2 className="font-semibold">Novo cliente</h2>
-                <button type="button" onClick={() => setModal(false)} aria-label="Fechar">
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="grid gap-4 p-6 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Label>Empresa *</Label>
-                  <Input name="empresa" required placeholder="Ex.: Padaria Trigo Bom" />
-                </div>
-                <div>
-                  <Label>Responsável</Label>
-                  <Input name="responsavel" placeholder="Nome do contato" />
-                </div>
-                <div>
-                  <Label>Segmento</Label>
-                  <Input name="segmento" placeholder="Ex.: Alimentação" />
-                </div>
-                <div>
-                  <Label>E-mail</Label>
-                  <Input name="email" type="email" />
-                </div>
-                <div>
-                  <Label>WhatsApp</Label>
-                  <Input name="whatsapp" placeholder="(48) 99999-9999" />
-                </div>
-                <div>
-                  <Label>Instagram</Label>
-                  <Input name="instagram" placeholder="@perfil" />
-                </div>
-                <div>
-                  <Label>Valor mensal (R$)</Label>
-                  <Input name="valor" type="number" min={0} />
-                </div>
-                <div className="sm:col-span-2">
-                  <Label>Público-alvo (briefing)</Label>
-                  <Textarea rows={2} placeholder="Quem a marca quer alcançar?" />
-                </div>
-                <div className="sm:col-span-2">
-                  <Label>Tom de voz</Label>
-                  <Input placeholder="Ex.: acolhedor e bem-humorado" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 border-t border-zinc-100 px-6 py-4 dark:border-zinc-800">
-                <Button type="button" variant="secondary" onClick={() => setModal(false)}>
-                  Cancelar
-                </Button>
-                <Button type="submit">Salvar cliente</Button>
-              </div>
-            </form>
-          </Card>
+          ))}
         </div>
       )}
     </>

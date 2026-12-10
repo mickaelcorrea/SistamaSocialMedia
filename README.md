@@ -1,69 +1,88 @@
-# Pauta: SaaS de gestão para Social Media (protótipo)
+# Pauta: SaaS de gestão para Social Media
 
-Protótipo visual navegável do SaaS para profissionais e agências de Social Media.
-**Não tem backend**: todos os dados são fictícios (`src/lib/mock.ts`) e as ações acontecem só na tela.
-O objetivo é validar fluxos e telas antes de construir banco, autenticação e pagamentos.
+Sistema para profissionais e agências de Social Media: clientes, calendário editorial, produção, aprovação pelo cliente, relatórios e financeiro.
 
 > "Pauta" é um nome provisório.
 
-## Como rodar
+## Situação atual
 
-```bash
-npm install
-npm run dev
-```
-
-Abra http://localhost:3000.
-
-## Ver online (GitHub Pages)
-
-O workflow `.github/workflows/pages.yml` gera o site estático e publica a cada push na `main`.
-Para ativar, uma vez só: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-O endereço fica `https://mickaelcorrea.github.io/SistamaSocialMedia/`.
-
-> Em conta gratuita do GitHub, o Pages só funciona com o repositório público.
-
-## Telas
-
-| Rota | O que mostra |
+| Parte | Situação |
 | --- | --- |
-| `/` | Página comercial com recursos e planos |
-| `/login`, `/cadastro` | Login e cadastro em etapas (conta → organização → plano) |
-| `/dashboard` | Indicadores, próximas publicações, prazos, faturamento e produtividade |
-| `/clientes`, `/clientes/[id]` | CRM com briefing, identidade visual, contrato, conteúdos, tarefas e arquivos |
-| `/calendario` | Visão de mês, semana e lista, com filtros e **arrastar para reagendar** |
-| `/conteudos` | Kanban do fluxo de produção (ideia → publicado) |
-| `/conteudos/[id]`, `/conteudos/novo` | Editor com checklist, comentários internos, versões e geração com IA |
-| `/aprovacoes` | Fila de aprovação, links seguros (copiar/revogar) e histórico de decisões |
-| `/aprovar/[token]` | **Página pública** de aprovação por link, sem login (ex.: `/aprovar/aurora-7f3k2`) |
-| `/portal` | Portal do cliente com login |
-| `/ia` | Assistente de IA usando o briefing do cliente, com controle de créditos |
-| `/relatorios` | Métricas, gráfico de seguidores, melhores posts e análise para o PDF |
-| `/tarefas` | Quadro de tarefas por responsável e cliente |
-| `/biblioteca` | Arquivos por cliente e pasta, com uso de armazenamento |
-| `/financeiro` | Receitas, despesas, inadimplência e faturamento por cliente |
-| `/propostas`, `/contratos` | Propostas a partir do catálogo e contratos |
-| `/configuracoes` | Organização, equipe e permissões por papel, redes sociais, notificações e plano |
-| `/admin` | Painel do superadministrador: MRR, churn, planos editáveis, assinantes e logs |
+| Login, cadastro, recuperação de senha | **Funcionando** com banco |
+| Organizações (multi-tenant), papéis e convites | **Funcionando** com banco |
+| Clientes (cadastro, briefing, contrato, busca) | **Funcionando** com banco |
+| Demais telas (calendário, conteúdos, aprovações, IA, financeiro...) | Protótipo com dados de exemplo |
 
-## Regras de negócio já simuladas
-
-- Arrastar um conteúdo **aprovado** no calendário cria uma nova versão e o devolve para aprovação.
-- Editar um conteúdo aprovado exige criar nova versão.
-- O portal do cliente só recebe conteúdos daquele cliente.
-- Pedir alteração ou reprovar exige comentário.
-- Limites do plano (clientes, colaboradores, armazenamento, créditos de IA) aparecem nas telas.
+O protótipo navegável original continua publicado em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`.
 
 ## Stack
 
-- Next.js 16 (App Router) + React 19 + TypeScript
-- Tailwind CSS 4, modo claro e escuro
-- Ícones: lucide-react
+- Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4
+- PostgreSQL com Drizzle ORM (local, Neon, Supabase ou qualquer Postgres)
+- Better Auth: e-mail e senha, sessões, organizações, papéis e convites
+- Vitest para os testes de isolamento e permissões
+- Hospedagem planejada: Vercel + Neon; arquivos no Cloudflare R2
+
+## Como rodar no seu computador
+
+Pré-requisitos: Node 22+ e um PostgreSQL 16 (instalado ou via Docker).
+
+```bash
+# 1. Banco com Docker (ou use um Postgres que você já tenha)
+docker run -d --name pauta-db -e POSTGRES_USER=pauta -e POSTGRES_PASSWORD=pauta -e POSTGRES_DB=pauta -p 5432:5432 postgres:16
+docker exec pauta-db createdb -U pauta pauta_test
+
+# 2. Configuração
+cp .env.example .env.local   # preencha BETTER_AUTH_SECRET (openssl rand -base64 32)
+
+# 3. Instalar, criar as tabelas e carregar os dados de demonstração
+npm install
+npm run db:migrate
+npm run db:seed
+
+# 4. Rodar
+npm run dev
+```
+
+Abra http://localhost:3000 e entre com **mariana@studiolumen.com.br** / **demonstracao**.
+Para ver o isolamento entre agências, entre com **rafael@agenciamare.com.br** / **demonstracao**: ele só enxerga os clientes da Agência Maré.
+
+Enquanto não há um serviço de e-mail configurado, os e-mails (convite, redefinir senha) aparecem no terminal do `npm run dev`. Na tela **Equipe**, o link do convite também aparece para copiar.
+
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Sistema em modo de desenvolvimento |
+| `npm test` | Testes de isolamento entre organizações e de permissões (usa `TEST_DATABASE_URL`) |
+| `npm run db:generate` | Gera migration a partir de mudanças em `src/db/schema.ts` |
+| `npm run db:migrate` | Aplica as migrations no banco de `DATABASE_URL` |
+| `npm run db:seed` | Cria as agências e os usuários de demonstração |
+
+## Segurança entre agências (multi-tenant)
+
+Duas camadas, para que uma agência nunca veja dados de outra:
+
+1. **Aplicação:** a organização vem sempre da sessão no servidor, nunca do formulário. Toda função em `src/server/` checa o papel da pessoa (`src/lib/permissions.ts`).
+2. **Banco (Row Level Security):** as tabelas de negócio têm RLS forçada (`drizzle/0001_rls.sql`). As consultas rodam em `comOrganizacao()` (`src/db/tenant.ts`), que troca para o papel `pauta_app` e define a organização da transação. Sem organização definida, o banco não devolve nenhuma linha.
+
+Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar dados de outra agência e precisam falhar. O GitHub Actions roda lint, testes e build a cada envio.
+
+**Ao criar uma tabela nova de negócio:** inclua `organizationId`, gere a migration e adicione nela `ENABLE`/`FORCE ROW LEVEL SECURITY` e a política, como em `0001_rls.sql`.
+
+## Papéis
+
+| Papel | Clientes | Equipe |
+| --- | --- | --- |
+| Proprietário / Administrador | ver, criar, editar, excluir | convidar, mudar papel, remover |
+| Editor | ver, criar, editar | só ver |
+| Atendimento | ver, criar, editar | só ver |
+| Designer | ver | só ver |
 
 ## Próximas etapas
 
-1. Validar telas e fluxos com usuários reais.
-2. Base SaaS: PostgreSQL + Prisma, Auth.js, organizações (multi-tenant), papéis e convites.
-3. Trocar os mocks por dados reais, módulo por módulo.
-4. Pagamentos (Asaas ou Mercado Pago) com webhooks.
-5. IA e integrações com redes sociais.
+1. Calendário, conteúdos, versões e aprovações reais (link público do cliente).
+2. Tarefas e biblioteca de arquivos no Cloudflare R2.
+3. Assinaturas e pagamentos (Asaas ou Mercado Pago) e limites por plano.
+4. IA, relatórios e integrações com redes sociais.
+5. Serviço de e-mail (Resend ou similar) e publicação na Vercel + Neon.

@@ -4,6 +4,15 @@ export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+// Valor guardado em centavos: mostra os centavos só quando existem (R$ 1.400 ou R$ 1.400,50)
+export const brlCentavos = (centavos: number) =>
+  (centavos / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: centavos % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+
 export const brl = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 

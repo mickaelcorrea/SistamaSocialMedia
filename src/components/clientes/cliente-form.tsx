@@ -1,0 +1,196 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
+import { salvarCliente, type EstadoForm } from "@/app/(app)/clientes/actions";
+import { CANAL_LABEL, cn } from "@/lib/utils";
+
+export type ClienteFormValores = {
+  empresa: string;
+  responsavel: string;
+  segmento: string;
+  email: string;
+  whatsapp: string;
+  instagram: string;
+  status: string;
+  inicio: string;
+  vencimentoDia: string;
+  valorMensal: string;
+  servicos: string[];
+  canais: string[];
+  paleta: string[];
+  briefing: { publico: string; objetivos: string; tomDeVoz: string; diferenciais: string; concorrentes: string; pilares: string[] };
+};
+
+export const VAZIO: ClienteFormValores = {
+  empresa: "", responsavel: "", segmento: "", email: "", whatsapp: "", instagram: "", status: "ativo",
+  inicio: "", vencimentoDia: "", valorMensal: "", servicos: [], canais: [], paleta: [],
+  briefing: { publico: "", objetivos: "", tomDeVoz: "", diferenciais: "", concorrentes: "", pilares: [] },
+};
+
+const CANAIS = { ...CANAL_LABEL, youtube: "YouTube" };
+const PALETA_PADRAO = ["#531b24", "#6a2931", "#c6b7a2", "#f3ece2"];
+
+export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: ClienteFormValores }) {
+  const [estado, acao, salvando] = useActionState<EstadoForm, FormData>(salvarCliente.bind(null, id ?? null), undefined);
+  const erroDe = (campo: string) => estado?.campos?.[campo];
+  const paleta = valores.paleta.length ? valores.paleta : [];
+
+  return (
+    <form action={acao} className="grid gap-6 xl:grid-cols-3">
+      <div className="space-y-6 xl:col-span-2">
+        {estado?.erro && (
+          <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
+            {estado.erro}
+          </p>
+        )}
+        <Card>
+          <CardHeader title="Dados do cliente" />
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <Campo nome="empresa" rotulo="Empresa *" erro={erroDe("empresa")} className="sm:col-span-2">
+              <Input id="empresa" name="empresa" required minLength={2} defaultValue={valores.empresa} />
+            </Campo>
+            <Campo nome="responsavel" rotulo="Responsável">
+              <Input id="responsavel" name="responsavel" defaultValue={valores.responsavel} />
+            </Campo>
+            <Campo nome="segmento" rotulo="Segmento">
+              <Input id="segmento" name="segmento" placeholder="Ex.: Cafeteria" defaultValue={valores.segmento} />
+            </Campo>
+            <Campo nome="email" rotulo="E-mail" erro={erroDe("email")}>
+              <Input id="email" name="email" type="email" defaultValue={valores.email} />
+            </Campo>
+            <Campo nome="whatsapp" rotulo="WhatsApp">
+              <Input id="whatsapp" name="whatsapp" inputMode="tel" placeholder="(48) 99999-9999" defaultValue={valores.whatsapp} />
+            </Campo>
+            <Campo nome="instagram" rotulo="Instagram">
+              <Input id="instagram" name="instagram" placeholder="@perfil" defaultValue={valores.instagram} />
+            </Campo>
+            <Campo nome="status" rotulo="Status">
+              <Select id="status" name="status" defaultValue={valores.status} className="w-full">
+                <option value="ativo">Ativo</option>
+                <option value="pausado">Pausado</option>
+                <option value="inativo">Inativo</option>
+              </Select>
+            </Campo>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Briefing" sub="Também é o contexto que a IA vai usar para este cliente" />
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <Campo nome="publico" rotulo="Público-alvo" className="sm:col-span-2">
+              <Textarea id="publico" name="publico" rows={2} defaultValue={valores.briefing.publico} />
+            </Campo>
+            <Campo nome="objetivos" rotulo="Objetivos">
+              <Textarea id="objetivos" name="objetivos" rows={3} defaultValue={valores.briefing.objetivos} />
+            </Campo>
+            <Campo nome="diferenciais" rotulo="Diferenciais">
+              <Textarea id="diferenciais" name="diferenciais" rows={3} defaultValue={valores.briefing.diferenciais} />
+            </Campo>
+            <Campo nome="tomDeVoz" rotulo="Tom de voz">
+              <Input id="tomDeVoz" name="tomDeVoz" placeholder="Ex.: acolhedor e bem-humorado" defaultValue={valores.briefing.tomDeVoz} />
+            </Campo>
+            <Campo nome="concorrentes" rotulo="Concorrentes">
+              <Input id="concorrentes" name="concorrentes" defaultValue={valores.briefing.concorrentes} />
+            </Campo>
+            <Campo nome="pilares" rotulo="Pilares editoriais (separados por vírgula)" className="sm:col-span-2">
+              <Input id="pilares" name="pilares" placeholder="Produto, Bastidores, Comunidade" defaultValue={valores.briefing.pilares.join(", ")} />
+            </Campo>
+          </div>
+        </Card>
+      </div>
+
+      <div className="space-y-6">
+        <Card>
+          <CardHeader title="Contrato" />
+          <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-1">
+            <Campo nome="valorMensal" rotulo="Valor mensal (R$)" erro={erroDe("valorMensal")}>
+              <Input id="valorMensal" name="valorMensal" inputMode="decimal" placeholder="1800,00" defaultValue={valores.valorMensal} />
+            </Campo>
+            <Campo nome="vencimentoDia" rotulo="Dia do vencimento" erro={erroDe("vencimentoDia")}>
+              <Input id="vencimentoDia" name="vencimentoDia" type="number" min={1} max={31} defaultValue={valores.vencimentoDia} />
+            </Campo>
+            <Campo nome="inicio" rotulo="Início do contrato" erro={erroDe("inicio")}>
+              <Input id="inicio" name="inicio" type="date" defaultValue={valores.inicio} />
+            </Campo>
+            <Campo nome="servicos" rotulo="Serviços incluídos (um por linha)" className="sm:col-span-2 xl:col-span-1">
+              <Textarea id="servicos" name="servicos" rows={3} placeholder={"12 posts/mês\nRelatório mensal"} defaultValue={valores.servicos.join("\n")} />
+            </Campo>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Redes sociais" />
+          <fieldset className="grid grid-cols-2 gap-2 p-5">
+            <legend className="sr-only">Redes atendidas</legend>
+            {Object.entries(CANAIS).map(([k, v]) => (
+              <label key={k} className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
+                <input type="checkbox" name="canais" value={k} defaultChecked={valores.canais.includes(k)} className="h-4 w-4 accent-vinho" />
+                {v}
+              </label>
+            ))}
+          </fieldset>
+        </Card>
+
+        <Card>
+          <CardHeader title="Paleta da marca" sub="Deixe em branco se ainda não tiver" />
+          <div className="grid grid-cols-4 gap-3 p-5">
+            {[0, 1, 2, 3].map((i) => (
+              <CorOpcional key={i} valor={paleta[i]} padrao={PALETA_PADRAO[i]} />
+            ))}
+          </div>
+        </Card>
+
+        <div className="flex gap-2">
+          <Link
+            href={id ? `/clientes/${id}` : "/clientes"}
+            className="btn-secondary inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-zinc-200 bg-[#fffdfa] px-4 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
+          >
+            Cancelar
+          </Link>
+          <Button type="submit" className="flex-1" disabled={salvando}>
+            {salvando ? "Salvando…" : id ? "Salvar alterações" : "Cadastrar cliente"}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function Campo({ nome, rotulo, erro, className, children }: { nome: string; rotulo: string; erro?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <label htmlFor={nome} className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{rotulo}</label>
+      <div className={cn(erro && "[&_input]:border-rose-400 [&_textarea]:border-rose-400")}>{children}</div>
+      {erro && <p className="mt-1 text-xs text-rose-600">{erro}</p>}
+    </div>
+  );
+}
+
+// Cor da paleta que só é enviada se a pessoa marcar a caixinha
+function CorOpcional({ valor, padrao }: { valor?: string; padrao: string }) {
+  return (
+    <label className="flex flex-col items-center gap-1.5 text-[11px] text-zinc-500">
+      <input type="color" defaultValue={valor ?? padrao} className="h-10 w-full cursor-pointer rounded-lg border border-zinc-200 bg-transparent dark:border-zinc-700"
+        onChange={(e) => {
+          const chk = e.currentTarget.parentElement?.querySelector<HTMLInputElement>("input[type=checkbox]");
+          const oculto = e.currentTarget.parentElement?.querySelector<HTMLInputElement>("input[type=hidden]");
+          if (chk) chk.checked = true;
+          if (oculto) { oculto.value = e.currentTarget.value; oculto.disabled = false; }
+        }} />
+      <input type="hidden" name="paleta" defaultValue={valor ?? padrao} disabled={!valor} />
+      <span className="flex items-center gap-1">
+        <input type="checkbox" defaultChecked={!!valor} className="accent-vinho"
+          onChange={(e) => {
+            const oculto = e.currentTarget.closest("label")?.querySelector<HTMLInputElement>("input[type=hidden]");
+            if (oculto) oculto.disabled = !e.currentTarget.checked;
+          }} />
+        usar
+      </span>
+    </label>
+  );
+}
+
+// Re-exporta para quem só precisa do tipo
+export type { EstadoForm };

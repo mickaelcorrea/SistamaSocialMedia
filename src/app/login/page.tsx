@@ -1,36 +1,27 @@
 import Link from "next/link";
-import { Logo } from "@/components/shell";
-import { Input, Label, LinkButton } from "@/components/ui";
+import { AuthLayout } from "@/components/auth/layout";
+import { FormLogin } from "@/components/auth/forms";
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col justify-center px-6 py-12 sm:px-16">
-        <Logo />
-        <h1 className="mt-10 text-2xl font-semibold tracking-tight">Entrar na sua conta</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Não tem conta? <Link href="/cadastro" className="font-medium text-brand-600 dark:text-brand-300">Teste grátis por 14 dias</Link>
+    <AuthLayout
+      titulo="Entrar na sua conta"
+      sub={
+        <>
+          Não tem conta?{" "}
+          <Link href="/cadastro" className="font-medium text-vinho dark:text-brand-300">
+            Teste grátis por 14 dias
+          </Link>
+        </>
+      }
+    >
+      <FormLogin />
+      {process.env.NODE_ENV !== "production" && (
+        <p className="mt-6 rounded-lg bg-areia/40 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+          Ambiente de desenvolvimento: depois de rodar <code>npm run db:seed</code>, entre com{" "}
+          <strong>mariana@studiolumen.com.br</strong> e a senha <strong>demonstracao</strong>.
         </p>
-        <form className="mt-8 max-w-sm space-y-4">
-          <div><Label>E-mail</Label><Input type="email" defaultValue="mariana@studiolumen.com.br" /></div>
-          <div>
-            <div className="flex justify-between"><Label>Senha</Label><a className="text-xs text-brand-600 dark:text-brand-300">Esqueci a senha</a></div>
-            <Input type="password" defaultValue="demonstracao" />
-          </div>
-          <LinkButton href="/dashboard" className="w-full">Entrar</LinkButton>
-          <div className="space-y-1 pt-4 text-xs text-zinc-500">
-            <p>Atalhos da demonstração:</p>
-            <p>
-              <Link href="/portal" className="text-brand-600 dark:text-brand-300">Entrar como cliente final</Link> ·{" "}
-              <Link href="/admin" className="text-brand-600 dark:text-brand-300">Entrar como superadmin</Link>
-            </p>
-          </div>
-        </form>
-      </div>
-      <div className="hidden bg-gradient-to-br from-vinho via-vinho-escuro to-[#2e0f14] p-16 text-white lg:flex lg:flex-col lg:justify-end">
-        <p className="text-3xl font-semibold leading-tight">“Reduzi pela metade o tempo que eu gastava cobrando aprovação de cliente.”</p>
-        <p className="mt-4 text-sm text-white/70">Depoimento ilustrativo do protótipo</p>
-      </div>
-    </div>
+      )}
+    </AuthLayout>
   );
 }

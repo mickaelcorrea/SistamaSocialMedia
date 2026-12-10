@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, Plus, Plug, AlertTriangle } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, Input, Label, PageHeader, Progress, Select } from "@/components/ui";
@@ -54,6 +55,10 @@ export default function ConfiguracoesPage() {
 
       {aba === "Equipe e permissões" && (
         <div className="space-y-6">
+          <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-vinho dark:bg-brand-900/40 dark:text-brand-200">
+            Convites, papéis e remoção de pessoas já funcionam de verdade na tela{" "}
+            <Link href="/equipe" className="font-semibold underline">Equipe</Link>. A tabela abaixo é o modelo de permissões.
+          </p>
           <Card>
             <CardHeader title={`Colaboradores (${usuarios.length}/${organizacao.limites.colaboradores})`} action={<Button size="sm"><Plus size={14} /> Convidar</Button>} />
             <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">

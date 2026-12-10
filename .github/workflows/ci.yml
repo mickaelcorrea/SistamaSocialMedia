@@ -1,0 +1,38 @@
+name: Verificação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pauta
+          POSTGRES_PASSWORD: pauta
+          POSTGRES_DB: pauta_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pauta" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://pauta:pauta@localhost:5432/pauta_test
+      TEST_DATABASE_URL: postgresql://pauta:pauta@localhost:5432/pauta_test
+      BETTER_AUTH_SECRET: segredo-apenas-para-o-ci-com-32-caracteres
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Aplicar migrations
+        run: npm run db:migrate
+      - name: Testes de isolamento e permissões
+        run: npm test
+      - run: npm run build

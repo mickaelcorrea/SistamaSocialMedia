@@ -1,16 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, CalendarDays, Layers, CheckCircle2, Sparkles, BarChart3,
   ListTodo, FolderOpen, Wallet, FileText, FileSignature, Settings, Search, Bell,
-  Moon, Sun, Menu, X, LogOut, ShieldCheck,
+  Moon, Sun, Menu, X, LogOut, ShieldCheck, UserPlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./ui";
-import { organizacao, usuarioAtual, conteudos } from "@/lib/mock";
+import { organizacao, conteudos } from "@/lib/mock";
+import { authClient } from "@/lib/auth-client";
+import { PAPEL_LABEL, type Papel } from "@/lib/permissions";
+
+export type ShellUsuario = { nome: string; email: string; organizacao: string; papel: string; totalClientes: number };
+
+export function iniciais(nome: string) {
+  const p = nome.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase() || "?";
+}
 
 const aguardando = conteudos.filter((c) => c.status === "aguardando").length;
 
@@ -27,6 +36,7 @@ const NAV = [
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/propostas", label: "Propostas", icon: FileText },
   { href: "/contratos", label: "Contratos", icon: FileSignature },
+  { href: "/equipe", label: "Equipe", icon: UserPlus },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
@@ -93,7 +103,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarConteudo({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarConteudo({ onNavigate, orgNome, totalClientes }: { onNavigate?: () => void; orgNome: string; totalClientes: number }) {
   return (
     <>
       <div className="flex h-16 items-center px-5">
@@ -101,7 +111,7 @@ function SidebarConteudo({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <div className="mx-3 mb-2 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-800">
         <p className="text-[11px] uppercase tracking-wide text-zinc-400">Organização</p>
-        <p className="text-sm font-medium">{organizacao.nome}</p>
+        <p className="truncate text-sm font-medium">{orgNome}</p>
       </div>
       <Nav onNavigate={onNavigate} />
       <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
@@ -114,7 +124,7 @@ function SidebarConteudo({ onNavigate }: { onNavigate?: () => void }) {
         <div className="rounded-lg bg-gradient-to-br from-brand-50 to-areia/60 p-3 dark:from-brand-900/30 dark:to-zinc-900">
           <p className="text-xs font-medium">Plano {organizacao.plano}</p>
           <p className="mt-0.5 text-[11px] text-zinc-500">
-            {organizacao.uso.clientes}/{organizacao.limites.clientes} clientes ·{" "}
+            {totalClientes}/{organizacao.limites.clientes} clientes ·{" "}
             {organizacao.uso.creditosIA}/{organizacao.limites.creditosIA} créditos IA
           </p>
           <Link href="/configuracoes" className="mt-2 inline-block text-xs font-medium text-vinho dark:text-brand-300">
@@ -126,12 +136,31 @@ function SidebarConteudo({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+// Telas que já usam o banco de verdade. As outras ainda mostram dados de exemplo.
+const TELAS_REAIS = ["/clientes", "/equipe"];
+
+function AvisoDemo() {
+  const path = usePathname();
+  if (TELAS_REAIS.some((t) => path === t || path.startsWith(t + "/"))) return null;
+  return (
+    <p className="mb-4 rounded-lg border border-dashed border-taupe bg-areia/30 px-4 py-2 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+      Esta tela ainda mostra <strong>dados de exemplo</strong>. Clientes e Equipe já funcionam com dados reais.
+    </p>
+  );
+}
+
+export function AppShell({ children, usuario }: { children: ReactNode; usuario: ShellUsuario }) {
   const [aberto, setAberto] = useState(false);
+  const router = useRouter();
+  async function sair() {
+    await authClient.signOut();
+    router.replace("/login");
+    router.refresh();
+  }
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-[#fffdfa] lg:flex dark:border-zinc-800 dark:bg-zinc-900">
-        <SidebarConteudo />
+        <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} />
       </aside>
 
       {aberto && (
@@ -141,7 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button className="absolute right-3 top-4 p-2" onClick={() => setAberto(false)} aria-label="Fechar menu">
               <X size={18} />
             </button>
-            <SidebarConteudo onNavigate={() => setAberto(false)} />
+            <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} onNavigate={() => setAberto(false)} />
           </aside>
         </div>
       )}
@@ -168,18 +197,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500" />
             </Link>
             <div className="ml-2 flex items-center gap-2">
-              <Avatar iniciais={usuarioAtual.iniciais} cor={usuarioAtual.cor} />
+              <Avatar iniciais={iniciais(usuario.nome)} cor="bg-vinho" />
               <div className="hidden text-sm leading-tight md:block">
-                <p className="font-medium">{usuarioAtual.nome}</p>
-                <p className="text-xs text-zinc-500">Administradora</p>
+                <p className="font-medium">{usuario.nome}</p>
+                <p className="text-xs text-zinc-500">{PAPEL_LABEL[usuario.papel as Papel] ?? usuario.papel}</p>
               </div>
-              <Link href="/login" className="ml-1 rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Sair">
+              <button onClick={sair} className="ml-1 rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Sair" title="Sair">
                 <LogOut size={16} />
-              </Link>
+              </button>
             </div>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
+          <AvisoDemo />
+          {children}
+        </main>
       </div>
     </div>
   );
