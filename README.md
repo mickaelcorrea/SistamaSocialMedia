@@ -11,7 +11,10 @@ Sistema para profissionais e agências de Social Media: clientes, calendário ed
 | Login, cadastro, recuperação de senha | **Funcionando** com banco |
 | Organizações (multi-tenant), papéis e convites | **Funcionando** com banco |
 | Clientes (cadastro, briefing, contrato, busca) | **Funcionando** com banco |
-| Demais telas (calendário, conteúdos, aprovações, IA, financeiro...) | Protótipo com dados de exemplo |
+| Conteúdos (kanban, editor, checklist, comentários internos, versões) | **Funcionando** com banco |
+| Calendário (mês, semana, lista, filtros, arrastar para reagendar) | **Funcionando** com banco |
+| Aprovações (links seguros, página pública do cliente, histórico) | **Funcionando** com banco |
+| Demais telas (dashboard, IA, relatórios, tarefas, biblioteca, financeiro...) | Protótipo com dados de exemplo |
 
 O protótipo navegável original fica em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`. Para republicá-lo: aba Actions → "Publicar protótipo no GitHub Pages" → Run workflow. Em Settings → Pages, a origem precisa estar como **GitHub Actions**.
 
@@ -47,6 +50,8 @@ npm run dev
 Abra http://localhost:3000 e entre com **mariana@studiolumen.com.br** / **demonstracao**.
 Para ver o isolamento entre agências, entre com **rafael@agenciamare.com.br** / **demonstracao**: ele só enxerga os clientes da Agência Maré.
 
+O `db:seed` também cria conteúdos de exemplo e imprime um link de aprovação do Café Aurora (`/aprovar/...`) para você testar como cliente.
+
 Enquanto não há um serviço de e-mail configurado, os e-mails (convite, redefinir senha) aparecem no terminal do `npm run dev`. Na tela **Equipe**, o link do convite também aparece para copiar.
 
 ## Comandos
@@ -70,19 +75,28 @@ Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar da
 
 **Ao criar uma tabela nova de negócio:** inclua `organizationId`, gere a migration e adicione nela `ENABLE`/`FORCE ROW LEVEL SECURITY` e a política, como em `0001_rls.sql`.
 
+## Versões e aprovação
+
+- Cada conteúdo tem a versão atual e a última versão enviada ao cliente.
+- Mudar algo que o cliente vê (título, texto, CTA, hashtags, data, horário, formato, rede) depois do envio cria uma versão nova.
+- Se o conteúdo estava aguardando, aprovado ou agendado, a versão nova volta sozinha para aprovação: aprovação antiga não vale para conteúdo alterado.
+- O cliente só decide sobre a versão que está vendo. Pedir alteração ou reprovar exige comentário.
+- Toda decisão fica registrada com nome, data, horário, versão e origem (link do cliente ou equipe).
+- Links de aprovação são por cliente, têm validade e podem ser revogados. O cliente vê só os conteúdos dele que estão aguardando aprovação, nunca os comentários internos.
+
 ## Papéis
 
-| Papel | Clientes | Equipe |
-| --- | --- | --- |
-| Proprietário / Administrador | ver, criar, editar, excluir | convidar, mudar papel, remover |
-| Editor | ver, criar, editar | só ver |
-| Atendimento | ver, criar, editar | só ver |
-| Designer | ver | só ver |
+| Papel | Clientes | Conteúdos | Links de aprovação | Equipe |
+| --- | --- | --- | --- | --- |
+| Proprietário / Administrador | tudo | tudo | gerar e revogar | convidar, mudar papel, remover |
+| Editor | ver, criar, editar | tudo | gerar e revogar | só ver |
+| Atendimento | ver, criar, editar | ver, criar, editar | gerar e revogar | só ver |
+| Designer | ver | ver e editar | não | só ver |
 
 ## Próximas etapas
 
-1. Calendário, conteúdos, versões e aprovações reais (link público do cliente).
-2. Tarefas e biblioteca de arquivos no Cloudflare R2.
+1. Biblioteca de arquivos no Cloudflare R2 (mídia nos conteúdos e na aprovação) e tarefas.
+2. Dashboard com números reais e notificações.
 3. Assinaturas e pagamentos (Asaas ou Mercado Pago) e limites por plano.
 4. IA, relatórios e integrações com redes sociais.
 5. Serviço de e-mail (Resend ou similar) e publicação na Vercel + Neon.

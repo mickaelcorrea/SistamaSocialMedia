@@ -10,25 +10,24 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./ui";
-import { organizacao, conteudos } from "@/lib/mock";
+import { organizacao } from "@/lib/mock";
 import { authClient } from "@/lib/auth-client";
 import { PAPEL_LABEL, type Papel } from "@/lib/permissions";
 
-export type ShellUsuario = { nome: string; email: string; organizacao: string; papel: string; totalClientes: number };
+export type ShellUsuario = { nome: string; email: string; organizacao: string; papel: string; totalClientes: number; aguardando: number };
 
 export function iniciais(nome: string) {
   const p = nome.trim().split(/\s+/);
   return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase() || "?";
 }
 
-const aguardando = conteudos.filter((c) => c.status === "aguardando").length;
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/conteudos", label: "Conteúdos", icon: Layers },
-  { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: aguardando },
+  { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" as const },
   { href: "/ia", label: "IA", icon: Sparkles },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
@@ -73,7 +72,7 @@ export function ThemeToggle() {
   );
 }
 
-function Nav({ onNavigate }: { onNavigate?: () => void }) {
+function Nav({ onNavigate, aguardando }: { onNavigate?: () => void; aguardando: number }) {
   const path = usePathname();
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
@@ -93,8 +92,8 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Icon size={18} />
             <span className="flex-1">{label}</span>
-            {badge ? (
-              <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{badge}</span>
+            {badge && aguardando > 0 ? (
+              <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{aguardando}</span>
             ) : null}
           </Link>
         );
@@ -103,7 +102,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarConteudo({ onNavigate, orgNome, totalClientes }: { onNavigate?: () => void; orgNome: string; totalClientes: number }) {
+function SidebarConteudo({ onNavigate, orgNome, totalClientes, aguardando }: { onNavigate?: () => void; orgNome: string; totalClientes: number; aguardando: number }) {
   return (
     <>
       <div className="flex h-16 items-center px-5">
@@ -113,7 +112,7 @@ function SidebarConteudo({ onNavigate, orgNome, totalClientes }: { onNavigate?: 
         <p className="text-[11px] uppercase tracking-wide text-zinc-400">Organização</p>
         <p className="truncate text-sm font-medium">{orgNome}</p>
       </div>
-      <Nav onNavigate={onNavigate} />
+      <Nav onNavigate={onNavigate} aguardando={aguardando} />
       <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
         <Link
           href="/admin"
@@ -137,14 +136,14 @@ function SidebarConteudo({ onNavigate, orgNome, totalClientes }: { onNavigate?: 
 }
 
 // Telas que já usam o banco de verdade. As outras ainda mostram dados de exemplo.
-const TELAS_REAIS = ["/clientes", "/equipe"];
+const TELAS_REAIS = ["/clientes", "/equipe", "/calendario", "/conteudos", "/aprovacoes"];
 
 function AvisoDemo() {
   const path = usePathname();
   if (TELAS_REAIS.some((t) => path === t || path.startsWith(t + "/"))) return null;
   return (
     <p className="mb-4 rounded-lg border border-dashed border-taupe bg-areia/30 px-4 py-2 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
-      Esta tela ainda mostra <strong>dados de exemplo</strong>. Clientes e Equipe já funcionam com dados reais.
+      Esta tela ainda mostra <strong>dados de exemplo</strong>. Clientes, Equipe, Calendário, Conteúdos e Aprovações já funcionam com dados reais.
     </p>
   );
 }
@@ -160,7 +159,7 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-[#fffdfa] lg:flex dark:border-zinc-800 dark:bg-zinc-900">
-        <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} />
+        <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} />
       </aside>
 
       {aberto && (
@@ -170,7 +169,7 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
             <button className="absolute right-3 top-4 p-2" onClick={() => setAberto(false)} aria-label="Fechar menu">
               <X size={18} />
             </button>
-            <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} onNavigate={() => setAberto(false)} />
+            <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} onNavigate={() => setAberto(false)} />
           </aside>
         </div>
       )}

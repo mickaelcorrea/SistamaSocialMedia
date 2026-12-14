@@ -1,17 +1,27 @@
-import { PortalAprovacao } from "@/components/portal-aprovacao";
-import { HOJE, linksAprovacao } from "@/lib/mock";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PaginaAprovacao } from "@/components/conteudos/pagina-aprovacao";
+import { paginaDoCliente } from "@/server/conteudos";
 
-export function generateStaticParams() {
-  return Object.keys(linksAprovacao).map((token) => ({ token }));
+export const metadata: Metadata = {
+  title: "Aprovação de conteúdos",
+  robots: { index: false, follow: false },
+};
+
+// Página pública: o acesso vem só do token, que é único, tem validade e pode ser revogado
+export default function AprovarPage({ params }: PageProps<"/aprovar/[token]">) {
+  return (
+    <Suspense fallback={<div className="grid min-h-screen place-items-center text-sm text-zinc-500">Carregando…</div>}>
+      <Conteudo params={params} />
+    </Suspense>
+  );
 }
 
-// Página pública: acesso sem login, liberado apenas por um token único,
-// com validade e possibilidade de revogação
-export default async function AprovarPage({ params }: PageProps<"/aprovar/[token]">) {
+async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const link = linksAprovacao[token];
+  const dados = await paginaDoCliente(token);
 
-  if (!link || link.expira < HOJE) {
+  if (!dados) {
     return (
       <div className="grid min-h-screen place-items-center p-6 text-center">
         <div>
@@ -22,5 +32,5 @@ export default async function AprovarPage({ params }: PageProps<"/aprovar/[token
     );
   }
 
-  return <PortalAprovacao modo="link" clienteId={link.clienteId} conteudoIds={link.conteudoIds} expira={link.expira} />;
+  return <PaginaAprovacao token={token} dados={dados} />;
 }

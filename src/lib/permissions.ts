@@ -6,30 +6,39 @@ import { defaultStatements, adminAc, ownerAc } from "better-auth/plugins/organiz
 export const statements = {
   ...defaultStatements,
   cliente: ["read", "create", "update", "delete"],
+  conteudo: ["read", "create", "update", "delete"],
+  // Gerar e revogar links de aprovação para o cliente
+  link: ["create", "revoke"],
+} as const;
+
+const TUDO = {
+  cliente: ["read", "create", "update", "delete"],
+  conteudo: ["read", "create", "update", "delete"],
+  link: ["create", "revoke"],
 } as const;
 
 export const ac = createAccessControl(statements);
 
-export const owner = ac.newRole({
-  ...ownerAc.statements,
-  cliente: ["read", "create", "update", "delete"],
-});
+export const owner = ac.newRole({ ...ownerAc.statements, ...TUDO });
 
-export const admin = ac.newRole({
-  ...adminAc.statements,
-  cliente: ["read", "create", "update", "delete"],
-});
+export const admin = ac.newRole({ ...adminAc.statements, ...TUDO });
 
 export const editor = ac.newRole({
   cliente: ["read", "create", "update"],
+  conteudo: ["read", "create", "update", "delete"],
+  link: ["create", "revoke"],
 });
 
+// Designer trabalha nas peças (edita e marca checklist), mas não cria nem apaga
 export const designer = ac.newRole({
   cliente: ["read"],
+  conteudo: ["read", "update"],
 });
 
 export const atendimento = ac.newRole({
   cliente: ["read", "create", "update"],
+  conteudo: ["read", "create", "update"],
+  link: ["create", "revoke"],
 });
 
 export const roles = { owner, admin, editor, designer, atendimento };

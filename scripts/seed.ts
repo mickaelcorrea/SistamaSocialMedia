@@ -23,7 +23,9 @@ async function main() {
 
   const [ja] = await db.select().from(user).where(eq(user.email, "mariana@studiolumen.com.br")).limit(1);
   if (ja) {
-    console.log("Os dados de demonstração já existem. Nada a fazer.");
+    // Base já existe: só completa o que vier de etapas novas (conteúdos)
+    const [m] = await db.select().from(member).where(eq(member.userId, ja.id)).limit(1);
+    await semearConteudos({ organizationId: m.organizationId, userId: ja.id, papel: "owner" });
     await pool.end();
     return;
   }
@@ -70,8 +72,69 @@ async function main() {
   await criarCliente(outro, { empresa: "Pousada Maré Alta", segmento: "Hotelaria", valorMensal: 2200, canais: ["instagram"] });
   await criarCliente(outro, { empresa: "Surf Shop Onda", segmento: "Varejo", valorMensal: 1300, canais: ["instagram", "tiktok"] });
 
+  await semearConteudos(dono);
+
   console.log(`Pronto! Entre com mariana@studiolumen.com.br (ou rafael@agenciamare.com.br) e a senha "${SENHA}".`);
   await pool.end();
+}
+
+// Conteúdos de exemplo, com datas ao redor de hoje, alguns já com o cliente
+async function semearConteudos(dono: { organizationId: string; userId: string; papel: string }) {
+  const { listarClientes } = await import("../src/server/clientes");
+  const { listarConteudos, criarConteudo, enviarParaAprovacao, mudarStatus, criarLink, decidirPeloLink, listarLinks, revogarLink } = await import("../src/server/conteudos");
+  const { conteudos: mockConteudos, clientes: mockClientes } = await import("../src/lib/mock");
+  const { hojeSP } = await import("../src/lib/conteudo-ui");
+  const { somaDias, diffDias } = await import("../src/lib/utils");
+
+  if ((await listarConteudos(dono)).length > 0) {
+    console.log("Os conteúdos de demonstração já existem.");
+    return;
+  }
+  const reais = await listarClientes(dono);
+  const idPorEmpresa = new Map(reais.map((c) => [c.empresa, c.id]));
+  const desloca = diffDias(hojeSP(), "2026-12-09");
+
+  for (const p of mockConteudos) {
+    const empresa = mockClientes.find((c) => c.id === p.clienteId)?.empresa;
+    const clienteId = empresa && idPorEmpresa.get(empresa);
+    if (!clienteId) continue;
+    const c = await criarConteudo(dono, {
+      clienteId,
+      titulo: p.titulo,
+      formato: p.formato,
+      canal: p.canal,
+      data: somaDias(p.data, desloca),
+      hora: p.hora,
+      pilar: p.pilar,
+      funil: p.funil,
+      legenda: p.legenda,
+      hashtags: p.hashtags,
+      cta: p.cta,
+      checklist: p.checklist,
+      status: ["aguardando", "alteracao", "aprovado"].includes(p.status) ? "revisao" : p.status,
+    });
+    if (["aguardando", "alteracao", "aprovado", "agendado", "publicado"].includes(p.status)) await enviarParaAprovacao(dono, c.id);
+    if (["alteracao", "aprovado", "agendado", "publicado"].includes(p.status)) {
+      const link = await criarLink(dono, clienteId, 7);
+      const responsavel = mockClientes.find((x) => x.empresa === empresa)?.responsavel ?? "Cliente";
+      await decidirPeloLink(link.token, {
+        conteudoId: c.id,
+        versao: 1,
+        decisao: p.status === "alteracao" ? "alteracao" : "aprovado",
+        nome: responsavel,
+        comentario: p.status === "alteracao" ? (p.comentarios.find((x) => !x.interno)?.texto ?? "Podem ajustar o texto?") : "",
+      });
+      if (p.status === "agendado" || p.status === "publicado") await mudarStatus(dono, c.id, p.status);
+    }
+  }
+  // Os links usados para registrar as decisões de exemplo saem de cena; fica um ativo para testar
+  for (const { l } of await listarLinks(dono)) await revogarLink(dono, l.id);
+  const aurora = idPorEmpresa.get("Café Aurora");
+  if (aurora) {
+    const link = await criarLink(dono, aurora, 30);
+    console.log(`Link de aprovação do Café Aurora: /aprovar/${link.token}`);
+  }
+  console.log(`${mockConteudos.length} conteúdos de demonstração criados.`);
 }
 
 main().catch((e) => {

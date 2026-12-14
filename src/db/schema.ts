@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, text, timestamp, uuid, date } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid, date } from "drizzle-orm/pg-core";
 import { organization, user } from "./auth-schema";
 
 // Tabelas de login, organizações, membros e convites (formato do Better Auth)
@@ -62,3 +62,134 @@ export const clientes = pgTable(
 
 export type Cliente = typeof clientes.$inferSelect;
 export type NovoCliente = typeof clientes.$inferInsert;
+
+// ---------------------------------------------------------------------------
+// Conteúdos, versões, comentários e aprovações (Etapa 2)
+// ---------------------------------------------------------------------------
+
+export const STATUS_CONTEUDO = [
+  "ideia", "planejamento", "producao", "revisao", "aguardando", "alteracao", "aprovado", "agendado", "publicado",
+] as const;
+export type StatusConteudo = (typeof STATUS_CONTEUDO)[number];
+
+export const FORMATOS = ["Post", "Carrossel", "Reels", "Stories", "Vídeo", "Artigo"] as const;
+export const CANAIS = ["instagram", "facebook", "tiktok", "linkedin", "pinterest", "youtube"] as const;
+
+export type ItemChecklist = { item: string; feito: boolean };
+
+// O que o cliente vê e aprova. Cada versão guarda uma cópia destes campos.
+export type ConteudoVisivel = {
+  titulo: string;
+  formato: string;
+  canal: string;
+  data: string | null;
+  hora: string | null;
+  legenda: string;
+  hashtags: string;
+  cta: string;
+};
+
+export const conteudos = pgTable(
+  "conteudos",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    clienteId: uuid().notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    titulo: text().notNull(),
+    formato: text().notNull().default("Post"),
+    canal: text().notNull().default("instagram"),
+    data: date({ mode: "string" }),
+    hora: text(),
+    status: text({ enum: STATUS_CONTEUDO }).notNull().default("ideia"),
+    pilar: text().notNull().default(""),
+    funil: text({ enum: ["Topo", "Meio", "Fundo"] }).notNull().default("Topo"),
+    legenda: text().notNull().default(""),
+    hashtags: text().notNull().default(""),
+    cta: text().notNull().default(""),
+    responsavelId: uuid().references(() => user.id, { onDelete: "set null" }),
+    // Número da versão atual. Sobe quando algo visível muda depois de ir para o cliente.
+    versao: integer().notNull().default(1),
+    // Última versão que o cliente viu (null = ainda não foi para aprovação)
+    versaoEnviada: integer(),
+    checklist: jsonb().$type<ItemChecklist[]>().notNull().default([]),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [
+    index("conteudos_org_data_idx").on(t.organizationId, t.data),
+    index("conteudos_org_status_idx").on(t.organizationId, t.status),
+    index("conteudos_cliente_idx").on(t.clienteId),
+  ],
+);
+
+export const conteudoVersoes = pgTable(
+  "conteudo_versoes",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    conteudoId: uuid().notNull().references(() => conteudos.id, { onDelete: "cascade" }),
+    numero: integer().notNull(),
+    dados: jsonb().$type<ConteudoVisivel>().notNull(),
+    autorId: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("versoes_conteudo_idx").on(t.conteudoId, t.numero)],
+);
+
+export const comentarios = pgTable(
+  "comentarios",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    conteudoId: uuid().notNull().references(() => conteudos.id, { onDelete: "cascade" }),
+    versao: integer().notNull(),
+    // Internos não aparecem para o cliente
+    interno: boolean().notNull().default(true),
+    autorId: uuid().references(() => user.id, { onDelete: "set null" }),
+    autorNome: text().notNull(),
+    texto: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("comentarios_conteudo_idx").on(t.conteudoId, t.createdAt)],
+);
+
+export const decisoes = pgTable(
+  "decisoes",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    conteudoId: uuid().notNull().references(() => conteudos.id, { onDelete: "cascade" }),
+    versao: integer().notNull(),
+    decisao: text({ enum: ["aprovado", "alteracao", "reprovado"] }).notNull(),
+    comentario: text().notNull().default(""),
+    nome: text().notNull(),
+    origem: text({ enum: ["link", "equipe"] }).notNull(),
+    linkId: uuid(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("decisoes_org_idx").on(t.organizationId, t.createdAt)],
+);
+
+/*
+  Links de aprovação. O token é a chave de acesso do cliente (sem login), por isso
+  esta tabela NÃO tem RLS: a página pública precisa descobrir a organização a partir
+  do token. Todo o resto continua protegido, e as telas internas filtram por organização.
+*/
+export const linksAprovacao = pgTable(
+  "links_aprovacao",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    clienteId: uuid().notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    token: text().notNull().unique(),
+    expiraEm: timestamp({ withTimezone: true }).notNull(),
+    revogadoEm: timestamp({ withTimezone: true }),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("links_org_idx").on(t.organizationId, t.clienteId)],
+);
+
+export type Conteudo = typeof conteudos.$inferSelect;
+export type Decisao = typeof decisoes.$inferSelect;

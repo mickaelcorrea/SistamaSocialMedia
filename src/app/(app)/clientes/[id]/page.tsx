@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, Phone, AtSign, Pencil, Layers, ListTodo, FolderOpen } from "lucide-react";
+import { ArrowLeft, Mail, Phone, AtSign, Pencil, ListTodo, FolderOpen, Plus } from "lucide-react";
 import { Badge, Card, CardHeader, ClienteLogo, LinkButton } from "@/components/ui";
 import { ExcluirCliente } from "@/components/clientes/excluir";
 import { obterContexto } from "@/server/contexto";
 import { obterCliente } from "@/server/clientes";
+import { listarConteudos } from "@/server/conteudos";
+import { infoStatus, NOME_CANAL as CANAL_NOME } from "@/lib/conteudo-ui";
 import { pode } from "@/lib/permissions";
-import { brlCentavos, dataLonga, CANAL_LABEL } from "@/lib/utils";
+import { brlCentavos, dataCurta, dataLonga, CANAL_LABEL } from "@/lib/utils";
 
 const NOME_CANAL: Record<string, string> = { ...CANAL_LABEL, youtube: "YouTube" };
 const COR_STATUS = { ativo: "emerald", pausado: "amber", inativo: "zinc" } as const;
@@ -14,8 +16,10 @@ const COR_STATUS = { ativo: "emerald", pausado: "amber", inativo: "zinc" } as co
 export default async function ClientePage({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
   const ctx = await obterContexto();
-  const c = await obterCliente({ organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel }, id);
+  const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
+  const c = await obterCliente(ator, id);
   if (!c) notFound();
+  const posts = (await listarConteudos(ator, { clienteId: c.id })).sort((a, b) => (b.data ?? "9999").localeCompare(a.data ?? "9999"));
 
   const briefing = [
     ["Público-alvo", c.briefing.publico],
@@ -93,10 +97,44 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
           </Card>
 
           <Card>
-            <CardHeader title="Conteúdos, tarefas e arquivos" sub="Chegam na próxima etapa do desenvolvimento" />
-            <div className="grid gap-4 p-5 sm:grid-cols-3">
+            <CardHeader
+              title="Conteúdos"
+              sub={`${posts.length} no total`}
+              action={
+                pode(ctx.papel, "conteudo", "create") ? (
+                  <LinkButton href={`/conteudos/novo?cliente=${c.id}`} className="h-8 px-3 text-xs">
+                    <Plus size={14} /> Novo
+                  </LinkButton>
+                ) : undefined
+              }
+            />
+            {posts.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-zinc-500">Nenhum conteúdo planejado para este cliente.</p>
+            ) : (
+              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {posts.map((p) => {
+                  const st = infoStatus(p.status);
+                  return (
+                    <li key={p.id}>
+                      <Link href={`/conteudos/${p.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                        <span className="w-16 text-xs text-zinc-500">{p.data ? dataCurta(p.data) : "sem data"}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{p.titulo}</p>
+                          <p className="text-xs text-zinc-500">{p.formato} · {CANAL_NOME[p.canal] ?? p.canal} · v{p.versao}</p>
+                        </div>
+                        <Badge cor={st.cor}>{st.label}</Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Tarefas e arquivos" sub="Chegam na próxima etapa do desenvolvimento" />
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
               {[
-                { icon: Layers, t: "Conteúdos", d: "Calendário e aprovações deste cliente" },
                 { icon: ListTodo, t: "Tarefas", d: "Prazos e responsáveis" },
                 { icon: FolderOpen, t: "Arquivos", d: "Fotos, vídeos e identidade visual" },
               ].map(({ icon: Icon, t, d }) => (

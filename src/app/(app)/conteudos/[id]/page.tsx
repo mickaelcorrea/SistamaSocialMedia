@@ -1,14 +1,51 @@
 import { notFound } from "next/navigation";
-import { ConteudoEditor } from "@/components/conteudo-editor";
-import { conteudos, getConteudo } from "@/lib/mock";
-
-export function generateStaticParams() {
-  return conteudos.map((c) => ({ id: c.id }));
-}
+import { EditorConteudo } from "@/components/conteudos/editor";
+import { obterContexto } from "@/server/contexto";
+import { listarClientes } from "@/server/clientes";
+import { obterConteudo } from "@/server/conteudos";
+import { listarMembros } from "@/server/membros";
+import { pode } from "@/lib/permissions";
 
 export default async function ConteudoPage({ params }: PageProps<"/conteudos/[id]">) {
   const { id } = await params;
-  const c = getConteudo(id);
+  const ctx = await obterContexto();
+  const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
+  const [c, clientes, membros] = await Promise.all([obterConteudo(ator, id), listarClientes(ator), listarMembros(ctx.organizacao.id)]);
   if (!c) notFound();
-  return <ConteudoEditor inicial={c} />;
+
+  return (
+    <EditorConteudo
+      key={c.id}
+      inicial={{
+        id: c.id,
+        clienteId: c.clienteId,
+        titulo: c.titulo,
+        formato: c.formato,
+        canal: c.canal,
+        data: c.data ?? "",
+        hora: c.hora ?? "",
+        pilar: c.pilar,
+        funil: c.funil,
+        legenda: c.legenda,
+        hashtags: c.hashtags,
+        cta: c.cta,
+        responsavelId: c.responsavelId ?? "",
+        status: c.status,
+        versao: c.versao,
+        versaoEnviada: c.versaoEnviada,
+        checklist: c.checklist,
+      }}
+      historico={{
+        versoes: c.versoes.map((v) => ({ ...v, quando: v.quando.toISOString() })),
+        comentarios: c.comentarios.map((m) => ({ id: m.id, autorNome: m.autorNome, texto: m.texto, interno: m.interno, versao: m.versao, quando: m.createdAt.toISOString() })),
+        decisoes: c.decisoes.map((d) => ({ id: d.id, decisao: d.decisao, nome: d.nome, origem: d.origem, versao: d.versao, comentario: d.comentario, quando: d.createdAt.toISOString() })),
+      }}
+      opcoes={{
+        clientes: clientes.map((x) => ({ id: x.id, nome: x.empresa, cor: x.cor, pilares: x.briefing.pilares })),
+        membros,
+        podeEditar: pode(ctx.papel, "conteudo", "update"),
+        podeExcluir: pode(ctx.papel, "conteudo", "delete"),
+      }}
+    />
+  );
 }
