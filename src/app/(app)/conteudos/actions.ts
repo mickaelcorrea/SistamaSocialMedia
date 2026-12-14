@@ -6,8 +6,8 @@ import { ZodError } from "zod";
 import { obterContexto } from "@/server/contexto";
 import { SemPermissao, type Ator } from "@/server/clientes";
 import {
-  alternarChecklist, atualizarConteudo, comentarInterno, criarConteudo, criarLink, enviarParaAprovacao, ErroRegra,
-  excluirConteudo, mudarStatus, reagendarConteudo, revogarLink, type ConteudoEntrada,
+  alternarChecklist, anexarMidias, atualizarConteudo, comentarInterno, criarConteudo, criarLink, enviarParaAprovacao, ErroRegra,
+  excluirConteudo, mudarStatus, prepararEnvio, reagendarConteudo, removerMidia, revogarLink, type ConteudoEntrada,
 } from "@/server/conteudos";
 import type { StatusConteudo } from "@/db/schema";
 
@@ -130,6 +130,44 @@ export async function comentarAction(id: string, texto: string): Promise<Resulta
     return erro(e);
   }
   revalidatePath(`/conteudos/${id}`);
+}
+
+export async function prepararEnvioAction(
+  id: string,
+  arquivos: { nome: string; tipo: string; tamanho: number }[],
+): Promise<{ erro?: string; envios?: { chave: string; url: string }[] }> {
+  try {
+    const envios = await prepararEnvio(await ator(), id, arquivos);
+    return envios ? { envios } : { erro: "Conteúdo não encontrado." };
+  } catch (e) {
+    return { erro: erro(e)?.erro };
+  }
+}
+
+const avisoDeVersao = (r: { reenviado: boolean; conteudo: { versao: number } }, padrao: string): Resultado => ({
+  aviso: r.reenviado ? `Versão ${r.conteudo.versao} criada e enviada de novo para aprovação do cliente.` : padrao,
+});
+
+export async function anexarMidiasAction(id: string, enviados: { chave: string; nome: string }[]): Promise<Resultado> {
+  try {
+    const r = await anexarMidias(await ator(), id, enviados);
+    if (!r) return { erro: "Conteúdo não encontrado." };
+    revalidar(id);
+    return avisoDeVersao(r, enviados.length > 1 ? "Arquivos anexados." : "Arquivo anexado.");
+  } catch (e) {
+    return erro(e);
+  }
+}
+
+export async function removerMidiaAction(id: string, midiaId: string): Promise<Resultado> {
+  try {
+    const r = await removerMidia(await ator(), id, midiaId);
+    if (!r) return { erro: "Arquivo não encontrado." };
+    revalidar(id);
+    return avisoDeVersao(r, "Arquivo removido.");
+  } catch (e) {
+    return erro(e);
+  }
 }
 
 export async function excluirConteudoAction(id: string): Promise<Resultado> {

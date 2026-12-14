@@ -1,0 +1,1 @@
+ALTER TABLE "conteudos" ADD COLUMN "midias" jsonb DEFAULT '[]'::jsonb NOT NULL;

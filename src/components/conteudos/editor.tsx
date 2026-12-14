@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { ArrowLeft, Send, Trash2, Plus, X, History, CheckCircle2, MessageSquare, AlertTriangle } from "lucide-react";
-import { ArtePreview, Badge, Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
 import {
   comentarAction, enviarAction, excluirConteudoAction, mudarStatusAction, salvarConteudo, type Resultado,
 } from "@/app/(app)/conteudos/actions";
 import { STATUS_INFO, NOME_CANAL, infoStatus } from "@/lib/conteudo-ui";
 import type { ConteudoVisivel, ItemChecklist, StatusConteudo } from "@/db/schema";
+import type { MidiaVista } from "@/lib/midia";
+import { AnexosMidia } from "./anexos";
+import { Galeria } from "./galeria";
 import { cn } from "@/lib/utils";
 
 const FORMATOS = ["Post", "Carrossel", "Reels", "Stories", "Vídeo", "Artigo"];
@@ -36,10 +39,11 @@ export type EditorDados = {
   versao: number;
   versaoEnviada: number | null;
   checklist: ItemChecklist[];
+  midias: MidiaVista[];
 };
 
 export type Historico = {
-  versoes: { numero: number; autor: string | null; quando: string; dados: ConteudoVisivel }[];
+  versoes: { numero: number; autor: string | null; quando: string; dados: Omit<ConteudoVisivel, "midias">; midias: MidiaVista[] }[];
   comentarios: { id: string; autorNome: string; texto: string; interno: boolean; versao: number; quando: string }[];
   decisoes: { id: string; decisao: string; nome: string; origem: string; versao: number; comentario: string; quando: string }[];
 };
@@ -49,6 +53,7 @@ type Opcoes = {
   membros: { id: string; nome: string }[];
   podeEditar: boolean;
   podeExcluir: boolean;
+  podeAnexar: boolean;
 };
 
 const quando = (iso: string) =>
@@ -142,7 +147,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
             {comCliente && opcoes.podeEditar && (
               <p className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                Este conteúdo já está com o cliente. Se mudar título, texto, data ou formato, nasce uma versão nova e ela volta para aprovação.
+                Este conteúdo já está com o cliente. Se mudar título, texto, data, formato ou mídia, nasce uma versão nova e ela volta para aprovação.
               </p>
             )}
             <input
@@ -229,16 +234,14 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
             </div>
           </Card>
 
-          <Card>
-            <CardHeader title="Mídia" sub="Upload de imagens e vídeos chega com a biblioteca de arquivos" />
-            <div className="grid gap-4 p-5 sm:grid-cols-[180px_1fr]">
-              <ArtePreview cor={cli?.cor ?? "bg-vinho"} titulo={titulo || "Sem título"} formato={formato} />
-              <p className="self-center text-sm text-zinc-500">
-                Por enquanto, a prévia usa a cor do cliente. Na próxima etapa você vai poder anexar as artes e vídeos,
-                guardados no Cloudflare R2, e o cliente verá a mídia na aprovação.
-              </p>
-            </div>
-          </Card>
+          <AnexosMidia
+            conteudoId={id}
+            midias={inicial.midias}
+            podeEditar={opcoes.podeEditar}
+            ligado={opcoes.podeAnexar}
+            previa={{ cor: cli?.cor ?? "bg-vinho", titulo: titulo || "Sem título", formato }}
+            aoTerminar={setMsg}
+          />
 
           {opcoes.podeEditar && (
             <div className="flex justify-end">
@@ -382,6 +385,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
                         <div className="mt-2 rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-800/60">
                           <p className="font-medium">{v.dados.titulo}</p>
                           <p className="text-zinc-500">{v.dados.formato} · {NOME_CANAL[v.dados.canal] ?? v.dados.canal} · {v.dados.data ?? "sem data"} {v.dados.hora ?? ""}</p>
+                          {v.midias.length > 0 && <Galeria midias={v.midias} className="mt-2" />}
                           <p className="mt-2 whitespace-pre-line">{v.dados.legenda || "Sem legenda"}</p>
                         </div>
                       </details>

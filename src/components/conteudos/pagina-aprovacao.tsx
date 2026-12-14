@@ -7,6 +7,7 @@ import { decidir, type ResultadoDecisao } from "@/app/aprovar/[token]/actions";
 import { NOME_CANAL, type ItemConteudo } from "@/lib/conteudo-ui";
 import type { PecaParaCliente } from "@/server/conteudos";
 import { cn, dataLonga } from "@/lib/utils";
+import { Galeria } from "./galeria";
 
 type Dados = {
   agencia: string;
@@ -121,8 +122,12 @@ function Peca({ token, peca, cor, nome }: { token: string; peca: PecaParaCliente
 
   return (
     <Card className="overflow-hidden">
-      <div className="grid md:grid-cols-[280px_1fr]">
-        <ArtePreview cor={cor} titulo={d.titulo} formato={d.formato} className="rounded-none md:aspect-auto md:h-full md:min-h-72" />
+      <div className={cn("grid", peca.midias.length > 0 ? "md:grid-cols-2" : "md:grid-cols-[280px_1fr]")}>
+        {peca.midias.length > 0 ? (
+          <Galeria midias={peca.midias} className="rounded-none" />
+        ) : (
+          <ArtePreview cor={cor} titulo={d.titulo} formato={d.formato} className="rounded-none md:aspect-auto md:h-full md:min-h-72" />
+        )}
         <div className="flex flex-col p-5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
             <Badge>{d.formato}</Badge>

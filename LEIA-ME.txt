@@ -8,6 +8,7 @@ FERRAMENTAS
   Testar no computador ... sobe uma copia LOCAL em http://localhost:3000
                            (banco de teste, nada vai para o ar).
                            Entre com mariana@studiolumen.com.br / demonstracao
+  Configurar\ ............ chaves das integracoes (Cloudflare R2, para imagens e videos)
 
 O SISTEMA (nao precisa mexer)
   src\       telas e regras do sistema

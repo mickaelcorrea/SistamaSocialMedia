@@ -3,6 +3,7 @@ import { EditorConteudo } from "@/components/conteudos/editor";
 import { obterContexto } from "@/server/contexto";
 import { listarClientes } from "@/server/clientes";
 import { obterConteudo } from "@/server/conteudos";
+import { arquivosConfigurados, paraVista } from "@/server/arquivos";
 import { listarMembros } from "@/server/membros";
 import { pode } from "@/lib/permissions";
 
@@ -12,6 +13,10 @@ export default async function ConteudoPage({ params }: PageProps<"/conteudos/[id
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
   const [c, clientes, membros] = await Promise.all([obterConteudo(ator, id), listarClientes(ator), listarMembros(ctx.organizacao.id)]);
   if (!c) notFound();
+  const midias = await paraVista(c.midias);
+  const versoes = await Promise.all(
+    c.versoes.map(async ({ dados: { midias: antigas, ...dados }, ...v }) => ({ ...v, dados, quando: v.quando.toISOString(), midias: await paraVista(antigas) })),
+  );
 
   return (
     <EditorConteudo
@@ -34,9 +39,10 @@ export default async function ConteudoPage({ params }: PageProps<"/conteudos/[id
         versao: c.versao,
         versaoEnviada: c.versaoEnviada,
         checklist: c.checklist,
+        midias,
       }}
       historico={{
-        versoes: c.versoes.map((v) => ({ ...v, quando: v.quando.toISOString() })),
+        versoes,
         comentarios: c.comentarios.map((m) => ({ id: m.id, autorNome: m.autorNome, texto: m.texto, interno: m.interno, versao: m.versao, quando: m.createdAt.toISOString() })),
         decisoes: c.decisoes.map((d) => ({ id: d.id, decisao: d.decisao, nome: d.nome, origem: d.origem, versao: d.versao, comentario: d.comentario, quando: d.createdAt.toISOString() })),
       }}
@@ -45,6 +51,7 @@ export default async function ConteudoPage({ params }: PageProps<"/conteudos/[id
         membros,
         podeEditar: pode(ctx.papel, "conteudo", "update"),
         podeExcluir: pode(ctx.papel, "conteudo", "delete"),
+        podeAnexar: arquivosConfigurados(),
       }}
     />
   );

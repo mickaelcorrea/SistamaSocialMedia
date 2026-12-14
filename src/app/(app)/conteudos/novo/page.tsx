@@ -19,13 +19,14 @@ export default async function NovoConteudoPage({ searchParams }: PageProps<"/con
     <EditorConteudo
       inicial={{
         clienteId, titulo: "", formato: "Post", canal: "instagram", data, hora: "", pilar: "", funil: "Topo",
-        legenda: "", hashtags: "", cta: "", responsavelId: ctx.usuario.id, status: "ideia", versao: 1, versaoEnviada: null, checklist: [],
+        legenda: "", hashtags: "", cta: "", responsavelId: ctx.usuario.id, status: "ideia", versao: 1, versaoEnviada: null, checklist: [], midias: [],
       }}
       opcoes={{
         clientes: clientes.map((x) => ({ id: x.id, nome: x.empresa, cor: x.cor, pilares: x.briefing.pilares })),
         membros,
         podeEditar: true,
         podeExcluir: false,
+        podeAnexar: false,
       }}
     />
   );

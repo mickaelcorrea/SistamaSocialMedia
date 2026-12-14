@@ -1,13 +1,15 @@
 import { and, asc, desc, eq, gte, lte, inArray, isNull, gt, type SQL } from "drizzle-orm";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/db";
 import {
   CANAIS, FORMATOS, STATUS_CONTEUDO, clientes, comentarios, conteudoVersoes, conteudos, decisoes, linksAprovacao,
-  organization, user, type Conteudo, type ConteudoVisivel, type StatusConteudo,
+  organization, user, type Conteudo, type ConteudoVisivel, type Midia, type StatusConteudo,
 } from "@/db/schema";
 import { comOrganizacao, type Tx } from "@/db/tenant";
 import { pode } from "@/lib/permissions";
+import { MAX_MIDIAS, TIPOS_MIDIA, problemaNoArquivo, type MidiaVista } from "@/lib/midia";
+import { apagarArquivos, arquivosConfigurados, conferirArquivo, paraVista, pastaDe, urlDeEnvio } from "./arquivos";
 import { SemPermissao, type Ator } from "./clientes";
 
 /*
@@ -23,7 +25,7 @@ import { SemPermissao, type Ator } from "./clientes";
 
 export class ErroRegra extends Error {}
 
-const VISIVEIS = ["titulo", "formato", "canal", "data", "hora", "legenda", "hashtags", "cta"] as const;
+const VISIVEIS = ["titulo", "formato", "canal", "data", "hora", "legenda", "hashtags", "cta", "midias"] as const;
 
 export const conteudoSchema = z.object({
   clienteId: z.uuid("Escolha o cliente"),
@@ -43,7 +45,7 @@ export const conteudoSchema = z.object({
 export type ConteudoEntrada = z.input<typeof conteudoSchema>;
 
 function visivel(c: Pick<Conteudo, (typeof VISIVEIS)[number]>): ConteudoVisivel {
-  return { titulo: c.titulo, formato: c.formato, canal: c.canal, data: c.data, hora: c.hora, legenda: c.legenda, hashtags: c.hashtags, cta: c.cta };
+  return { titulo: c.titulo, formato: c.formato, canal: c.canal, data: c.data, hora: c.hora, legenda: c.legenda, hashtags: c.hashtags, cta: c.cta, midias: c.midias };
 }
 
 function exigir(ator: Ator, acao: "read" | "create" | "update" | "delete") {
@@ -164,7 +166,7 @@ async function enviar(tx: Tx, ator: Ator, c: Conteudo) {
 }
 
 async function aplicarMudanca(tx: Tx, ator: Ator, atual: Conteudo, novos: Partial<Conteudo>) {
-  const mudouVisivel = VISIVEIS.some((k) => k in novos && (novos[k] ?? null) !== (atual[k] ?? null));
+  const mudouVisivel = VISIVEIS.some((k) => k in novos && JSON.stringify(novos[k] ?? null) !== JSON.stringify(atual[k] ?? null));
   let versao = atual.versao;
   // Já foi para o cliente e mudou algo que ele vê: nasce uma versão nova
   if (mudouVisivel && atual.versaoEnviada === atual.versao) versao = atual.versao + 1;
@@ -248,10 +250,87 @@ export async function enviarParaAprovacao(ator: Ator, id: string) {
 export async function excluirConteudo(ator: Ator, id: string) {
   exigir(ator, "delete");
   if (!z.uuid().safeParse(id).success) return false;
-  return comOrganizacao(ator.organizationId, async (tx) => {
-    const r = await tx.delete(conteudos).where(eq(conteudos.id, id)).returning({ id: conteudos.id });
-    return r.length > 0;
+  const chaves = await comOrganizacao(ator.organizationId, async (tx) => {
+    const antigas = await chavesDasVersoes(tx, id);
+    const r = await tx.delete(conteudos).where(eq(conteudos.id, id)).returning({ midias: conteudos.midias });
+    return r.length ? [...new Set([...antigas, ...r[0].midias.map((m) => m.chave)])] : null;
   });
+  if (!chaves) return false;
+  await apagarArquivos(chaves);
+  return true;
+}
+
+// ------------------------------------------------------------------ imagens e vídeos
+
+async function chavesDasVersoes(tx: Tx, conteudoId: string) {
+  const vs = await tx.select({ dados: conteudoVersoes.dados }).from(conteudoVersoes).where(eq(conteudoVersoes.conteudoId, conteudoId));
+  return vs.flatMap((v) => (v.dados.midias ?? []).map((m) => m.chave));
+}
+
+const pedidoSchema = z.object({ nome: z.string().trim().min(1).max(200), tipo: z.string(), tamanho: z.number().int() });
+
+/** Passo 1: confere a permissão e devolve os endereços para o navegador enviar os arquivos. */
+export async function prepararEnvio(ator: Ator, id: string, arquivos: z.input<typeof pedidoSchema>[]) {
+  exigir(ator, "update");
+  if (!arquivosConfigurados()) throw new ErroRegra("O envio de arquivos ainda não foi ligado neste sistema.");
+  const lista = z.array(pedidoSchema).min(1).max(MAX_MIDIAS).parse(arquivos);
+  for (const a of lista) {
+    const problema = problemaNoArquivo(a);
+    if (problema) throw new ErroRegra(problema);
+  }
+  const atual = await comOrganizacao(ator.organizationId, (tx) => carregar(tx, id));
+  if (!atual) return null;
+  if (atual.midias.length + lista.length > MAX_MIDIAS) throw new ErroRegra(`Cada conteúdo aceita até ${MAX_MIDIAS} arquivos.`);
+
+  return Promise.all(
+    lista.map(async (a) => {
+      const chave = `${pastaDe(ator.organizationId, id)}${randomUUID()}.${TIPOS_MIDIA[a.tipo].ext}`;
+      return { chave, url: await urlDeEnvio(chave, a.tipo, a.tamanho) };
+    }),
+  );
+}
+
+/** Passo 2: confere no R2 o que chegou e anexa tudo de uma vez (gera no máximo uma versão nova). */
+export async function anexarMidias(ator: Ator, id: string, enviados: { chave: string; nome: string }[]) {
+  exigir(ator, "update");
+  const lista = z.array(z.object({ chave: z.string().max(300), nome: z.string().trim().min(1).max(200) })).min(1).max(MAX_MIDIAS).parse(enviados);
+  const pasta = pastaDe(ator.organizationId, id);
+  const novas: Midia[] = [];
+  for (const { chave, nome } of lista) {
+    // A chave vem do navegador: só vale se for da pasta deste conteúdo, nesta organização
+    if (!chave.startsWith(pasta) || !/^[0-9a-f-]{36}\.[a-z0-9]{3,4}$/.test(chave.slice(pasta.length))) throw new ErroRegra("Arquivo inválido.");
+    const real = await conferirArquivo(chave);
+    if (!real) throw new ErroRegra(`“${nome}” não chegou ao servidor. Tente enviar de novo.`);
+    const problema = problemaNoArquivo({ nome, ...real });
+    if (problema) {
+      await apagarArquivos([chave]);
+      throw new ErroRegra(problema);
+    }
+    novas.push({ id: randomUUID(), chave, nome, ...real });
+  }
+  return comOrganizacao(ator.organizationId, async (tx) => {
+    const atual = await carregar(tx, id);
+    if (!atual) return null;
+    const ja = new Set(atual.midias.map((m) => m.chave));
+    const midias = [...atual.midias, ...novas.filter((m) => !ja.has(m.chave))];
+    if (midias.length > MAX_MIDIAS) throw new ErroRegra(`Cada conteúdo aceita até ${MAX_MIDIAS} arquivos.`);
+    return aplicarMudanca(tx, ator, atual, { midias });
+  });
+}
+
+export async function removerMidia(ator: Ator, id: string, midiaId: string) {
+  exigir(ator, "update");
+  const r = await comOrganizacao(ator.organizationId, async (tx) => {
+    const atual = await carregar(tx, id);
+    const alvo = atual?.midias.find((m) => m.id === midiaId);
+    if (!atual || !alvo) return null;
+    const resultado = await aplicarMudanca(tx, ator, atual, { midias: atual.midias.filter((m) => m.id !== midiaId) });
+    // Se o cliente já viu o arquivo em alguma versão, ele fica guardado no histórico
+    const noHistorico = (await chavesDasVersoes(tx, id)).includes(alvo.chave);
+    return { ...resultado, apagar: noHistorico ? [] : [alvo.chave] };
+  });
+  if (r) await apagarArquivos(r.apagar);
+  return r;
 }
 
 export async function comentarInterno(ator: Ator, id: string, texto: string) {
@@ -348,7 +427,8 @@ async function abrirLink(token: string) {
 export type PecaParaCliente = {
   id: string;
   versao: number;
-  dados: ConteudoVisivel;
+  dados: Omit<ConteudoVisivel, "midias">;
+  midias: MidiaVista[];
   comentarios: { autor: string; texto: string; quando: string }[];
 };
 
@@ -379,18 +459,21 @@ export async function paginaDoCliente(token: string) {
         ])
       : [[], []];
 
-    const pecas: PecaParaCliente[] = pendentes.flatMap((p) => {
+    const montadas = pendentes.map(async (p): Promise<PecaParaCliente | null> => {
       const v = versoes.find((x) => x.conteudoId === p.id && x.numero === p.versao);
-      if (!v) return [];
-      return [{
+      if (!v) return null;
+      const { midias, ...dados } = v.dados;
+      return {
         id: p.id,
         versao: v.numero,
-        dados: v.dados,
+        dados,
+        midias: await paraVista(midias),
         comentarios: coments
           .filter((c) => c.conteudoId === p.id)
           .map((c) => ({ autor: c.autorNome, texto: c.texto, quando: c.createdAt.toISOString() })),
-      }];
+      };
     });
+    const pecas = (await Promise.all(montadas)).filter((p) => p !== null);
 
     const recentes = await tx
       .select({ titulo: conteudos.titulo, decisao: decisoes.decisao, versao: decisoes.versao, quando: decisoes.createdAt, nome: decisoes.nome })

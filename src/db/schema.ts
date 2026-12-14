@@ -77,6 +77,9 @@ export const CANAIS = ["instagram", "facebook", "tiktok", "linkedin", "pinterest
 
 export type ItemChecklist = { item: string; feito: boolean };
 
+// Arquivo no R2. A chave é interna; as telas recebem um endereço temporário.
+export type Midia = { id: string; chave: string; nome: string; tipo: string; tamanho: number };
+
 // O que o cliente vê e aprova. Cada versão guarda uma cópia destes campos.
 export type ConteudoVisivel = {
   titulo: string;
@@ -87,6 +90,7 @@ export type ConteudoVisivel = {
   legenda: string;
   hashtags: string;
   cta: string;
+  midias?: Midia[]; // ausente nas versões antigas, de antes dos anexos
 };
 
 export const conteudos = pgTable(
@@ -112,6 +116,7 @@ export const conteudos = pgTable(
     // Última versão que o cliente viu (null = ainda não foi para aprovação)
     versaoEnviada: integer(),
     checklist: jsonb().$type<ItemChecklist[]>().notNull().default([]),
+    midias: jsonb().$type<Midia[]>().notNull().default([]),
     criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
