@@ -12,19 +12,44 @@ const ENDERECOS = ["https://pauta-social-gules.vercel.app", "http://localhost:30
 
 const rl = createInterface({ input: process.stdin });
 const linhas = rl[Symbol.asyncIterator]();
-async function perguntar(texto) {
-  process.stdout.write(texto);
-  // Ignora linhas vazias que vêm junto quando se cola
+const limpar = (v) => v.replace(/\x1b\[20[01]~/g, "").replace(/[\s"'​-‍﻿]/g, "");
+
+// Repete a pergunta até o valor ter a forma certa, sem mostrar o que foi colado
+async function perguntar(texto, entender, dica) {
   for (;;) {
-    const { value, done } = await linhas.next();
-    if (done) return "";
-    if (value.trim()) return value.trim();
+    process.stdout.write(texto);
+    let valor = "";
+    while (!valor) {
+      const { value, done } = await linhas.next();
+      if (done) process.exit(1);
+      valor = limpar(value);
+    }
+    const certo = entender(valor);
+    if (certo) return certo;
+    console.log(`   Esse valor nao parece certo (veio com ${valor.length} caracteres). ${dica}\n`);
   }
 }
+
+const sha256 = (v) => createHash("sha256").update(v).digest("hex");
+// Na Cloudflare a chave secreta é o SHA-256 do "Token value", então os dois servem
+function entenderSegredo(v) {
+  if (/^[0-9a-f]{64}$/i.test(v)) return v.toLowerCase();
+  if (/^(cf[a-z]{1,4}_)?[A-Za-z0-9_-]{40,}$/.test(v)) return sha256(v);
+  return null;
+}
+
 console.log("Cole cada valor da tela da Cloudflare e aperte Enter.\n");
-const endereco = await perguntar("1) Endpoint (https://....r2.cloudflarestorage.com): ");
-const id = await perguntar("2) Access Key ID: ");
-const segredo = await perguntar("3) Secret Access Key: ");
+const host = await perguntar(
+  "1) Endpoint (https://....r2.cloudflarestorage.com): ",
+  (v) => v.match(/[0-9a-f]{32}(\.(eu|us|fedramp))?\.r2\.cloudflarestorage\.com/i)?.[0],
+  "E o endereco Default, que termina em r2.cloudflarestorage.com.",
+);
+const id = await perguntar(
+  "2) Access Key ID (32 caracteres): ",
+  (v) => (/^[0-9a-f]{32}$/i.test(v) ? v.toLowerCase() : null),
+  "Copie o campo Access Key ID.",
+);
+const segredo = await perguntar("3) Secret Access Key (64 caracteres): ", entenderSegredo, "Copie o campo Secret Access Key.");
 rl.close();
 console.clear();
 
@@ -33,9 +58,6 @@ const parar = (msg) => {
   process.exit(1);
 };
 
-const host = endereco.match(/[0-9a-f]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com/i)?.[0];
-if (!host) parar("o primeiro valor precisa ser o endereco que termina em r2.cloudflarestorage.com.");
-if (!id || !segredo) parar("faltou colar uma das chaves.");
 const base = `https://${host}`;
 const s3 = new AwsClient({ accessKeyId: id, secretAccessKey: segredo, service: "s3", region: "auto", retries: 2 });
 
@@ -48,7 +70,11 @@ async function chamar(passo, caminho, init, aceitos = []) {
   }
   if (r.ok || aceitos.includes(r.status)) return r;
   const codigo = (await r.text()).match(/<Code>(.*?)<\/Code>/)?.[1] ?? r.status;
-  parar(`${passo}: a Cloudflare respondeu "${codigo}". Confira se o R2 esta ativado e se a chave e "Admin Read & Write".`);
+  const ajuda =
+    codigo === "SignatureDoesNotMatch"
+      ? "A chave secreta nao combina com o Access Key ID. Copie as duas da mesma tela. Se a tela ja fechou, crie um token novo."
+      : 'Confira se o R2 esta ativado e se a chave e "Admin Read & Write".';
+  parar(`${passo}: a Cloudflare respondeu "${codigo}". ${ajuda}`);
 }
 
 console.log("Criando o espaco de arquivos...");
