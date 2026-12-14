@@ -196,5 +196,52 @@ export const linksAprovacao = pgTable(
   (t) => [index("links_org_idx").on(t.organizationId, t.clienteId)],
 );
 
+// ---------------------------------------------------------------------------
+// Tarefas da equipe e biblioteca de arquivos
+// ---------------------------------------------------------------------------
+
+export const STATUS_TAREFA = ["a_fazer", "fazendo", "feito"] as const;
+export const PRIORIDADES = ["alta", "media", "baixa"] as const;
+export type StatusTarefa = (typeof STATUS_TAREFA)[number];
+export type Prioridade = (typeof PRIORIDADES)[number];
+
+export const tarefas = pgTable(
+  "tarefas",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    // Vazio = tarefa interna da agência
+    clienteId: uuid().references(() => clientes.id, { onDelete: "cascade" }),
+    titulo: text().notNull(),
+    detalhes: text().notNull().default(""),
+    responsavelId: uuid().references(() => user.id, { onDelete: "set null" }),
+    prazo: date({ mode: "string" }),
+    prioridade: text({ enum: PRIORIDADES }).notNull().default("media"),
+    status: text({ enum: STATUS_TAREFA }).notNull().default("a_fazer"),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [index("tarefas_org_idx").on(t.organizationId, t.status, t.prazo), index("tarefas_cliente_idx").on(t.clienteId)],
+);
+
+export const arquivos = pgTable(
+  "arquivos",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    clienteId: uuid().notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    pasta: text().notNull(),
+    nome: text().notNull(),
+    // Endereço interno no R2; as telas recebem endereços temporários
+    chave: text().notNull().unique(),
+    tipo: text().notNull(),
+    tamanho: integer().notNull(),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("arquivos_org_idx").on(t.organizationId, t.createdAt), index("arquivos_cliente_idx").on(t.clienteId)],
+);
+
 export type Conteudo = typeof conteudos.$inferSelect;
 export type Decisao = typeof decisoes.$inferSelect;

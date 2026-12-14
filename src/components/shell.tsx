@@ -27,13 +27,13 @@ const NAV = [
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/conteudos", label: "Conteúdos", icon: Layers },
   { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" as const },
+  { href: "/tarefas", label: "Tarefas", icon: ListTodo },
+  { href: "/biblioteca", label: "Arquivos", icon: FolderOpen },
   { href: "/equipe", label: "Equipe", icon: UserPlus },
 ];
 
 // Telas que ainda não usam o banco: aparecem separadas no menu, com aviso de dados de exemplo
 const EM_BREVE = [
-  { href: "/tarefas", label: "Tarefas", icon: ListTodo },
-  { href: "/biblioteca", label: "Biblioteca", icon: FolderOpen },
   { href: "/ia", label: "IA", icon: Sparkles },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },

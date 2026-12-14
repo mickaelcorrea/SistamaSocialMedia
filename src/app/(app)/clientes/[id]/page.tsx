@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, Phone, AtSign, Pencil, ListTodo, FolderOpen, Plus } from "lucide-react";
+import { ArrowLeft, Mail, Phone, AtSign, Pencil, Plus } from "lucide-react";
 import { Badge, Card, CardHeader, ClienteLogo, LinkButton } from "@/components/ui";
+import { Biblioteca } from "@/components/biblioteca";
+import { Tarefas } from "@/components/tarefas";
+import { arquivosConfigurados } from "@/server/arquivos";
+import { listarArquivos } from "@/server/biblioteca";
+import { listarMembros } from "@/server/membros";
+import { listarTarefas } from "@/server/tarefas";
 import { ExcluirCliente } from "@/components/clientes/excluir";
 import { obterContexto } from "@/server/contexto";
 import { obterCliente } from "@/server/clientes";
 import { listarConteudos } from "@/server/conteudos";
-import { infoStatus, NOME_CANAL as CANAL_NOME } from "@/lib/conteudo-ui";
+import { hojeSP, infoStatus, NOME_CANAL as CANAL_NOME } from "@/lib/conteudo-ui";
 import { pode } from "@/lib/permissions";
 import { brlCentavos, dataCurta, dataLonga, CANAL_LABEL } from "@/lib/utils";
 
@@ -19,7 +25,13 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
   const c = await obterCliente(ator, id);
   if (!c) notFound();
-  const posts = (await listarConteudos(ator, { clienteId: c.id })).sort((a, b) => (b.data ?? "9999").localeCompare(a.data ?? "9999"));
+  const [conteudos, tarefas, arquivos, membros] = await Promise.all([
+    listarConteudos(ator, { clienteId: c.id }),
+    listarTarefas(ator, { clienteId: c.id }),
+    listarArquivos(ator, { clienteId: c.id }),
+    listarMembros(ctx.organizacao.id),
+  ]);
+  const posts = conteudos.sort((a, b) => (b.data ?? "9999").localeCompare(a.data ?? "9999"));
 
   const briefing = [
     ["Público-alvo", c.briefing.publico],
@@ -66,7 +78,7 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <Card>
             <CardHeader title="Briefing" sub="Usado como contexto pela IA ao gerar conteúdos" />
             {briefingVazio ? (
@@ -132,23 +144,34 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
           </Card>
 
           <Card>
-            <CardHeader title="Tarefas e arquivos" sub="Chegam na próxima etapa do desenvolvimento" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              {[
-                { icon: ListTodo, t: "Tarefas", d: "Prazos e responsáveis" },
-                { icon: FolderOpen, t: "Arquivos", d: "Fotos, vídeos e identidade visual" },
-              ].map(({ icon: Icon, t, d }) => (
-                <div key={t} className="rounded-lg border border-dashed border-zinc-300 p-4 text-sm dark:border-zinc-700">
-                  <Icon size={18} className="text-zinc-400" />
-                  <p className="mt-2 font-medium">{t}</p>
-                  <p className="text-xs text-zinc-500">{d}</p>
-                </div>
-              ))}
-            </div>
+            <CardHeader title="Tarefas" sub="Prazos e responsáveis deste cliente" />
+            <Tarefas
+              clienteFixo={c.id}
+              tarefas={tarefas.map((t) => ({
+                id: t.id, titulo: t.titulo, detalhes: t.detalhes, clienteId: t.clienteId, clienteNome: t.clienteNome,
+                responsavelId: t.responsavelId, prazo: t.prazo, prioridade: t.prioridade, status: t.status,
+              }))}
+              clientes={[]}
+              membros={membros}
+              eu={ctx.usuario.id}
+              hoje={hojeSP()}
+            />
+          </Card>
+
+          <Card>
+            <CardHeader title="Arquivos" sub="Logos, fotos, vídeos e documentos" />
+            <Biblioteca
+              clienteFixo={c.id}
+              arquivos={arquivos}
+              clientes={[]}
+              podeEnviar={pode(ctx.papel, "arquivo", "create")}
+              podeExcluir={pode(ctx.papel, "arquivo", "delete")}
+              ligado={arquivosConfigurados()}
+            />
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader title="Contrato" />
             <div className="space-y-3 p-5 text-sm">

@@ -43,6 +43,20 @@
       "when": 1797260151565,
       "tag": "0005_midias",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797273939117,
+      "tag": "0006_tarefas_arquivos",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797273942279,
+      "tag": "0007_rls_tarefas_arquivos",
+      "breakpoints": true
     }
   ]
 }

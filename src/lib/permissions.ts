@@ -9,12 +9,16 @@ export const statements = {
   conteudo: ["read", "create", "update", "delete"],
   // Gerar e revogar links de aprovação para o cliente
   link: ["create", "revoke"],
+  tarefa: ["read", "create", "update", "delete"],
+  arquivo: ["read", "create", "delete"],
 } as const;
 
 const TUDO = {
   cliente: ["read", "create", "update", "delete"],
   conteudo: ["read", "create", "update", "delete"],
   link: ["create", "revoke"],
+  tarefa: ["read", "create", "update", "delete"],
+  arquivo: ["read", "create", "delete"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -27,18 +31,24 @@ export const editor = ac.newRole({
   cliente: ["read", "create", "update"],
   conteudo: ["read", "create", "update", "delete"],
   link: ["create", "revoke"],
+  tarefa: ["read", "create", "update", "delete"],
+  arquivo: ["read", "create", "delete"],
 });
 
 // Designer trabalha nas peças (edita e marca checklist), mas não cria nem apaga
 export const designer = ac.newRole({
   cliente: ["read"],
   conteudo: ["read", "update"],
+  tarefa: ["read", "create", "update", "delete"],
+  arquivo: ["read", "create"],
 });
 
 export const atendimento = ac.newRole({
   cliente: ["read", "create", "update"],
   conteudo: ["read", "create", "update"],
   link: ["create", "revoke"],
+  tarefa: ["read", "create", "update", "delete"],
+  arquivo: ["read", "create", "delete"],
 });
 
 export const roles = { owner, admin, editor, designer, atendimento };

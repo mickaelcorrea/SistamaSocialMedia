@@ -41,12 +41,22 @@ export async function urlDeEnvio(chave: string, tipo: string, tamanho: number) {
   return r.url;
 }
 
-async function urlDeLeitura(chave: string) {
+export async function urlDeLeitura(chave: string) {
   const { base, cliente } = exigirConfig();
   // A hora cheia deixa o endereço igual por até uma hora, para o navegador aproveitar o cache
   const datetime = new Date(Math.floor(Date.now() / HORA) * HORA).toISOString().replace(/[:-]|\.\d{3}/g, "");
   const r = await cliente.sign(`${base}/${chave}?X-Amz-Expires=${12 * 3600}`, { aws: { signQuery: true, datetime } });
   return r.url;
+}
+
+/** Endereço que baixa o arquivo com o nome original, em vez de abrir no navegador */
+export async function urlDeDownload(chave: string, nome: string) {
+  const { base, cliente } = exigirConfig();
+  const url = new URL(`${base}/${chave}`);
+  url.searchParams.set("X-Amz-Expires", "600");
+  const seguro = encodeURIComponent(nome).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  url.searchParams.set("response-content-disposition", `attachment; filename*=UTF-8''${seguro}`);
+  return (await cliente.sign(url.toString(), { aws: { signQuery: true } })).url;
 }
 
 export async function paraVista(midias: Midia[] | undefined): Promise<MidiaVista[]> {

@@ -1,8 +1,9 @@
 import { asc, eq, ilike, or, and, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { clientes, type Cliente } from "@/db/schema";
+import { arquivos, clientes, conteudoVersoes, conteudos, type Cliente } from "@/db/schema";
 import { comOrganizacao } from "@/db/tenant";
 import { pode } from "@/lib/permissions";
+import { apagarArquivos } from "./arquivos";
 
 // Camada de dados de Clientes. Não depende do Next, então os testes chamam direto.
 // Duas proteções em toda função: papel (pode ou não fazer) e organização (RLS no banco).
@@ -131,10 +132,22 @@ export async function atualizarCliente(ator: Ator, id: string, entrada: ClienteE
 export async function excluirCliente(ator: Ator, id: string) {
   if (!pode(ator.papel, "cliente", "delete")) throw new SemPermissao();
   if (!z.uuid().safeParse(id).success) return false;
-  return comOrganizacao(ator.organizationId, async (tx) => {
+  const chaves = await comOrganizacao(ator.organizationId, async (tx) => {
+    const daBiblioteca = await tx.select({ chave: arquivos.chave }).from(arquivos).where(eq(arquivos.clienteId, id));
+    const atuais = await tx.select({ midias: conteudos.midias }).from(conteudos).where(eq(conteudos.clienteId, id));
+    const antigas = await tx
+      .select({ dados: conteudoVersoes.dados })
+      .from(conteudoVersoes)
+      .innerJoin(conteudos, eq(conteudos.id, conteudoVersoes.conteudoId))
+      .where(eq(conteudos.clienteId, id));
     const r = await tx.delete(clientes).where(eq(clientes.id, id)).returning({ id: clientes.id });
-    return r.length > 0;
+    if (!r.length) return null;
+    const midias = [...atuais.flatMap((c) => c.midias), ...antigas.flatMap((v) => v.dados.midias ?? [])];
+    return [...new Set([...daBiblioteca, ...midias].map((m) => m.chave))];
   });
+  if (!chaves) return false;
+  await apagarArquivos(chaves);
+  return true;
 }
 
 export async function contarClientes(organizationId: string) {

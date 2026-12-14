@@ -4,20 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { ImagePlus, Play, Trash2 } from "lucide-react";
 import { ArtePreview, Button, Card, CardHeader } from "@/components/ui";
 import { anexarMidiasAction, prepararEnvioAction, removerMidiaAction, type Resultado } from "@/app/(app)/conteudos/actions";
+import { enviarArquivo } from "@/lib/envio";
 import { MAX_MIDIAS, TIPOS_MIDIA, ehVideo, problemaNoArquivo, type MidiaVista } from "@/lib/midia";
-
-// Envia direto ao armazenamento, avisando o andamento
-function enviarArquivo(url: string, arquivo: File, aoAndar: (bytes: number) => void) {
-  return new Promise<void>((ok, falha) => {
-    const x = new XMLHttpRequest();
-    x.open("PUT", url);
-    x.setRequestHeader("Content-Type", arquivo.type);
-    x.upload.onprogress = (e) => aoAndar(e.loaded);
-    x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : falha(new Error(String(x.status))));
-    x.onerror = () => falha(new Error("rede"));
-    x.send(arquivo);
-  });
-}
 
 const paraPedido = (a: File) => ({ nome: a.name, tipo: a.type, tamanho: a.size });
 
@@ -29,7 +17,7 @@ export async function anexarArquivos(conteudoId: string, arquivos: File[], aoAnd
     const total = arquivos.reduce((s, a) => s + a.size, 0);
     let prontos = 0;
     for (const [i, a] of arquivos.entries()) {
-      await enviarArquivo(envios[i].url, a, (n) => aoAndar(Math.min(99, Math.round(((prontos + n) / total) * 100))));
+      await enviarArquivo(envios[i].url, a, a.type, (n) => aoAndar(Math.min(99, Math.round(((prontos + n) / total) * 100))));
       prontos += a.size;
     }
     return await anexarMidiasAction(conteudoId, envios.map((e, i) => ({ chave: e.chave, nome: arquivos[i].name })));
