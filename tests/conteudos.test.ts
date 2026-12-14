@@ -5,7 +5,7 @@ import { organization, user, member, clientes, conteudos } from "@/db/schema";
 import { comOrganizacao } from "@/db/tenant";
 import { criarCliente, SemPermissao, type Ator } from "@/server/clientes";
 import {
-  atualizarConteudo, criarConteudo, criarLink, decidirPeloLink, enviarParaAprovacao, listarConteudos, listarLinks,
+  atualizarConteudo, criarConteudo, criarLink, dadosParaEnvio, decidirPeloLink, enviarParaAprovacao, listarConteudos, listarLinks,
   mudarStatus, obterConteudo, paginaDoCliente, reagendarConteudo, revogarLink, ErroRegra,
 } from "@/server/conteudos";
 
@@ -185,5 +185,22 @@ describe("link público", () => {
     expect(n).toBe(0);
     const soA = await comOrganizacao(A.organizationId, (tx) => tx.select().from(conteudos));
     expect(soA.every((c) => c.organizationId === A.organizationId)).toBe(true);
+  });
+});
+
+describe("dados para o WhatsApp", () => {
+  it("aproveita o link do cliente, cria um quando falta e respeita a organização", async () => {
+    const cli = await criarCliente(A, { empresa: "Loja Zap", responsavel: "Rita", whatsapp: "(48) 99999-9999" });
+    const c = await criarConteudo(A, base(cli.id));
+    await expect(dadosParaEnvio(A, c.id)).rejects.toBeInstanceOf(ErroRegra);
+    await enviarParaAprovacao(A, c.id);
+    const d = await dadosParaEnvio(A, c.id);
+    expect(d).toMatchObject({ cliente: "Loja Zap", responsavel: "Rita", telefone: "(48) 99999-9999", total: 1, agencia: "A" });
+    expect((await paginaDoCliente(d!.token))?.pecas.map((p) => p.id)).toEqual([c.id]);
+    expect((await dadosParaEnvio(A, c.id))?.token).toBe(d!.token);
+    expect(await dadosParaEnvio(B, c.id)).toBeNull();
+    await expect(dadosParaEnvio(designerA, c.id)).rejects.toBeInstanceOf(SemPermissao);
+    await revogarLink(A, (await listarLinks(A)).find((l) => l.l.token === d!.token)!.l.id);
+    expect((await dadosParaEnvio(A, c.id))?.token).not.toBe(d!.token);
   });
 });

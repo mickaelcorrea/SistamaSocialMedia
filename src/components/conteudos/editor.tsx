@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { enviarSemLimpar, usePronto } from "@/lib/formulario";
-import { useActionState, useState, useTransition } from "react";
-import { ArrowLeft, Send, Trash2, Plus, X, History, CheckCircle2, MessageSquare, AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { usePronto } from "@/lib/formulario";
+import type { DadosEnvio } from "@/lib/whatsapp";
+import { ArrowLeft, Send, Trash2, Plus, X, History, CheckCircle2, MessageSquare, AlertTriangle, MessageCircle } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
 import {
-  comentarAction, enviarAction, excluirConteudoAction, mudarStatusAction, salvarConteudo, type Resultado,
+  abrirEnvioAction, comentarAction, enviarAction, excluirConteudoAction, mudarStatusAction, salvarConteudo, type Resultado,
 } from "@/app/(app)/conteudos/actions";
 import { STATUS_INFO, NOME_CANAL, infoStatus } from "@/lib/conteudo-ui";
 import type { ConteudoVisivel, ItemChecklist, StatusConteudo } from "@/db/schema";
 import type { MidiaVista } from "@/lib/midia";
-import { AnexosMidia } from "./anexos";
+import { AnexosMidia, anexarArquivos, type Guardado } from "./anexos";
+import { JanelaWhats } from "./whatsapp";
 import { Galeria } from "./galeria";
 import { cn } from "@/lib/utils";
 
@@ -60,9 +63,15 @@ type Opcoes = {
 const quando = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
-export function EditorConteudo({ inicial, historico, opcoes }: { inicial: EditorDados; historico?: Historico; opcoes: Opcoes }) {
+export function EditorConteudo({ inicial, historico, opcoes, chegada }: { inicial: EditorDados; chegada?: Resultado; historico?: Historico; opcoes: Opcoes }) {
   const id = inicial.id;
-  const [estado, acao, salvando] = useActionState<Resultado, FormData>(salvarConteudo.bind(null, id ?? null), undefined);
+  const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const [salvando, salvar] = useTransition();
+  const [guardados, setGuardados] = useState<Guardado[]>([]);
+  const [enviandoNovo, setEnviandoNovo] = useState<number | null>(null);
+  const [criado, setCriado] = useState<string>();
+  const [envio, setEnvio] = useState<DadosEnvio>();
   const pronto = usePronto();
   const [clienteId, setClienteId] = useState(inicial.clienteId);
   const [titulo, setTitulo] = useState(inicial.titulo);
@@ -71,7 +80,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
   const [checklist, setChecklist] = useState<ItemChecklist[]>(id ? inicial.checklist : CHECKLIST_PADRAO);
   const [novoItem, setNovoItem] = useState("");
   const [comentario, setComentario] = useState("");
-  const [msg, setMsg] = useState<Resultado>(undefined);
+  const [msg, setMsg] = useState<Resultado>(chegada);
   const [pendente, iniciar] = useTransition();
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
 
@@ -79,14 +88,66 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
   const st = infoStatus(inicial.status);
   const comCliente = ["aguardando", "aprovado", "agendado"].includes(inicial.status);
   const ro = !opcoes.podeEditar;
-  const aviso = msg ?? estado;
+
+  function mostrar(r: Resultado) {
+    setMsg(r);
+    if (r?.envio) setEnvio(r.envio);
+    if (r?.erro) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   function rodar(fn: () => Promise<Resultado>) {
-    iniciar(async () => setMsg(await fn()));
+    iniciar(async () => mostrar(await fn()));
+  }
+
+  function aoEnviarFormulario(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const dados = new FormData(e.currentTarget);
+    const mandar = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "aprovacao";
+    setMsg(undefined);
+    salvar(async () => {
+      if (id) return mostrar(await salvarConteudo(id, undefined, dados));
+      const r = await salvarConteudo(null, undefined, dados);
+      if (!r?.criado) return mostrar(r);
+      await depoisDeCriar(r.criado, mandar);
+    });
+  }
+
+  // O conteúdo já existe: daqui em diante um erro leva para a tela dele, sem criar outro
+  async function depoisDeCriar(novo: string, mandar: boolean) {
+    if (guardados.length) {
+      setEnviandoNovo(0);
+      const r = await anexarArquivos(novo, guardados.map((g) => g.arquivo), setEnviandoNovo);
+      setEnviandoNovo(null);
+      if (r?.erro) return router.push(`/conteudos/${novo}?aviso=arquivo`);
+    }
+    if (!mandar) return router.push(`/conteudos/${novo}?aviso=criado`);
+    const r = await enviarAction(novo).catch((): Resultado => ({ erro: "rede" }));
+    if (!r?.envio) return router.push(`/conteudos/${novo}?aviso=${r?.erro ? "envio" : "enviado"}`);
+    setCriado(novo);
+    setEnvio(r.envio);
+  }
+
+  // Salva antes o que está na tela, para o cliente não receber um texto antigo
+  function mandarParaAprovacao(conteudo: string) {
+    if (!form.current?.reportValidity()) return;
+    const dados = new FormData(form.current);
+    rodar(async () => {
+      const r = await salvarConteudo(conteudo, undefined, dados);
+      return r?.erro ? r : enviarAction(conteudo);
+    });
   }
 
   return (
     <>
+      {envio && (
+        <JanelaWhats
+          dados={envio}
+          aoFechar={() => {
+            setEnvio(undefined);
+            if (criado) router.push(`/conteudos/${criado}?aviso=enviado`);
+          }}
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Link href="/conteudos" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
           <ArrowLeft size={16} /> Conteúdos
@@ -104,8 +165,13 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
               </Select>
             )}
             {opcoes.podeEditar && !comCliente && (
-              <Button disabled={pendente} onClick={() => rodar(() => enviarAction(id))}>
-                <Send size={14} /> Enviar para aprovação
+              <Button disabled={pendente || !pronto} onClick={() => mandarParaAprovacao(id)}>
+                <Send size={14} /> {pendente ? "Enviando…" : "Enviar para aprovação"}
+              </Button>
+            )}
+            {opcoes.podeEditar && inicial.status === "aguardando" && (
+              <Button variant="success" disabled={pendente} onClick={() => rodar(() => abrirEnvioAction(id))}>
+                <MessageCircle size={14} /> Enviar pelo WhatsApp
               </Button>
             )}
             {opcoes.podeExcluir &&
@@ -124,18 +190,18 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
         )}
       </div>
 
-      {aviso?.erro && (
+      {msg?.erro && (
         <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
-          {aviso.erro}
+          {msg.erro}
         </p>
       )}
-      {aviso?.aviso && (
+      {msg?.aviso && (
         <p role="status" className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800 dark:border-brand-800 dark:bg-brand-900/40 dark:text-brand-100">
-          {aviso.aviso}
+          {msg.aviso}
         </p>
       )}
 
-      <form onSubmit={(e) => { setMsg(undefined); enviarSemLimpar(acao)(e); }} className="grid gap-6 xl:grid-cols-3">
+      <form ref={form} onSubmit={aoEnviarFormulario} className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Card className="p-5">
             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -161,11 +227,11 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
               minLength={2}
               placeholder="Título do conteúdo"
               aria-label="Título"
-              className={cn("h-11 w-full bg-transparent text-xl font-semibold outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-600", estado?.campos?.titulo && "text-rose-700")}
+              className={cn("h-11 w-full bg-transparent text-xl font-semibold outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-600", msg?.campos?.titulo && "text-rose-700")}
             />
-            {estado?.campos?.titulo && <p className="text-xs text-rose-600">{estado.campos.titulo}</p>}
+            {msg?.campos?.titulo && <p className="text-xs text-rose-600">{msg.campos.titulo}</p>}
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <Campo rotulo="Cliente" erro={estado?.campos?.clienteId}>
+              <Campo rotulo="Cliente" erro={msg?.campos?.clienteId}>
                 <Select name="clienteId" value={clienteId} onChange={(e) => setClienteId(e.target.value)} disabled={ro || !!id} className="w-full" required>
                   <option value="">Escolha…</option>
                   {opcoes.clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
@@ -182,7 +248,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
                   {Object.entries(NOME_CANAL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </Select>
               </Campo>
-              <Campo rotulo="Data" erro={estado?.campos?.data}>
+              <Campo rotulo="Data" erro={msg?.campos?.data}>
                 <Input name="data" type="date" defaultValue={inicial.data} readOnly={ro} />
               </Campo>
               <Campo rotulo="Horário">
@@ -221,7 +287,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
           <Card>
             <CardHeader title="Texto" sub="É isso que o cliente vê na aprovação" />
             <div className="space-y-4 p-5">
-              <Campo rotulo="Legenda / roteiro" erro={estado?.campos?.legenda}>
+              <Campo rotulo="Legenda / roteiro" erro={msg?.campos?.legenda}>
                 <Textarea name="legenda" rows={7} value={legenda} onChange={(e) => setLegenda(e.target.value)} readOnly={ro} placeholder="Escreva a legenda ou o roteiro…" />
                 <p className={cn("mt-1 text-right text-[11px]", legenda.length > 2200 ? "text-rose-600" : "text-zinc-400")}>{legenda.length}/2200</p>
               </Campo>
@@ -242,12 +308,20 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
             podeEditar={opcoes.podeEditar}
             ligado={opcoes.podeAnexar}
             previa={{ cor: cli?.cor ?? "bg-vinho", titulo: titulo || "Sem título", formato }}
-            aoTerminar={setMsg}
+            aoTerminar={mostrar}
+            guardados={guardados}
+            aoGuardar={setGuardados}
+            enviandoNovo={enviandoNovo}
           />
 
           {opcoes.podeEditar && (
-            <div className="flex justify-end">
-              <Button type="submit" disabled={salvando || !pronto}>{salvando ? "Salvando…" : id ? "Salvar alterações" : "Criar conteúdo"}</Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="submit" value="salvar" variant={id ? "primary" : "secondary"} disabled={salvando || !pronto || !!criado}>{salvando ? "Salvando…" : id ? "Salvar alterações" : "Só criar"}</Button>
+              {!id && (
+                <Button type="submit" value="aprovacao" disabled={salvando || !pronto || !!criado}>
+                  <Send size={14} /> {salvando ? "Enviando…" : "Criar e enviar para aprovação"}
+                </Button>
+              )}
             </div>
           )}
         </div>

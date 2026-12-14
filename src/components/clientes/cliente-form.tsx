@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
 import { salvarCliente, type EstadoForm } from "@/app/(app)/clientes/actions";
 import { enviarSemLimpar, usePronto } from "@/lib/formulario";
@@ -41,6 +41,8 @@ const PALETA_PADRAO = ["#531b24", "#6a2931", "#c6b7a2", "#f3ece2"];
 
 export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: ClienteFormValores }) {
   const [estado, acao, salvando] = useActionState<EstadoForm, FormData>(salvarCliente.bind(null, id ?? null), undefined);
+  // O Next mantém outras telas escondidas na página, então os ids precisam ser únicos
+  const uid = useId();
   const pronto = usePronto();
   const erroDe = (campo: string) => estado?.campos?.[campo];
   const paleta = valores.paleta.length ? valores.paleta : [];
@@ -51,26 +53,26 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
         <Card>
           <CardHeader title="Dados do cliente" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <Campo nome="empresa" rotulo="Empresa *" erro={erroDe("empresa")} className="sm:col-span-2">
-              <Input id="empresa" name="empresa" required minLength={2} defaultValue={valores.empresa} />
+            <Campo nome={`${uid}empresa`} rotulo="Empresa *" erro={erroDe("empresa")} className="sm:col-span-2">
+              <Input id={`${uid}empresa`} name="empresa" required minLength={2} defaultValue={valores.empresa} />
             </Campo>
-            <Campo nome="responsavel" rotulo="Responsável" erro={erroDe("responsavel")}>
-              <Input id="responsavel" name="responsavel" defaultValue={valores.responsavel} />
+            <Campo nome={`${uid}responsavel`} rotulo="Responsável" erro={erroDe("responsavel")}>
+              <Input id={`${uid}responsavel`} name="responsavel" defaultValue={valores.responsavel} />
             </Campo>
-            <Campo nome="segmento" rotulo="Segmento" erro={erroDe("segmento")}>
-              <Input id="segmento" name="segmento" placeholder="Ex.: Cafeteria" defaultValue={valores.segmento} />
+            <Campo nome={`${uid}segmento`} rotulo="Segmento" erro={erroDe("segmento")}>
+              <Input id={`${uid}segmento`} name="segmento" placeholder="Ex.: Cafeteria" defaultValue={valores.segmento} />
             </Campo>
-            <Campo nome="email" rotulo="E-mail" erro={erroDe("email")}>
-              <Input id="email" name="email" type="email" defaultValue={valores.email} />
+            <Campo nome={`${uid}email`} rotulo="E-mail" erro={erroDe("email")}>
+              <Input id={`${uid}email`} name="email" type="email" defaultValue={valores.email} />
             </Campo>
-            <Campo nome="whatsapp" rotulo="WhatsApp" erro={erroDe("whatsapp")}>
-              <Input id="whatsapp" name="whatsapp" inputMode="tel" placeholder="(48) 99999-9999" defaultValue={valores.whatsapp} />
+            <Campo nome={`${uid}whatsapp`} rotulo="WhatsApp" erro={erroDe("whatsapp")}>
+              <Input id={`${uid}whatsapp`} name="whatsapp" inputMode="tel" placeholder="(48) 99999-9999" defaultValue={valores.whatsapp} />
             </Campo>
-            <Campo nome="instagram" rotulo="Instagram" erro={erroDe("instagram")}>
-              <Input id="instagram" name="instagram" placeholder="@perfil" defaultValue={valores.instagram} />
+            <Campo nome={`${uid}instagram`} rotulo="Instagram" erro={erroDe("instagram")}>
+              <Input id={`${uid}instagram`} name="instagram" placeholder="@perfil" defaultValue={valores.instagram} />
             </Campo>
-            <Campo nome="status" rotulo="Status">
-              <Select id="status" name="status" defaultValue={valores.status} className="w-full">
+            <Campo nome={`${uid}status`} rotulo="Status">
+              <Select id={`${uid}status`} name="status" defaultValue={valores.status} className="w-full">
                 <option value="ativo">Ativo</option>
                 <option value="pausado">Pausado</option>
                 <option value="inativo">Inativo</option>
@@ -82,23 +84,23 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
         <Card>
           <CardHeader title="Briefing" sub="Também é o contexto que a IA vai usar para este cliente" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <Campo nome="publico" rotulo="Público-alvo" erro={erroDe("publico")} className="sm:col-span-2">
-              <Textarea id="publico" name="publico" rows={2} defaultValue={valores.briefing.publico} />
+            <Campo nome={`${uid}publico`} rotulo="Público-alvo" erro={erroDe("publico")} className="sm:col-span-2">
+              <Textarea id={`${uid}publico`} name="publico" rows={2} defaultValue={valores.briefing.publico} />
             </Campo>
-            <Campo nome="objetivos" rotulo="Objetivos" erro={erroDe("objetivos")}>
-              <Textarea id="objetivos" name="objetivos" rows={3} defaultValue={valores.briefing.objetivos} />
+            <Campo nome={`${uid}objetivos`} rotulo="Objetivos" erro={erroDe("objetivos")}>
+              <Textarea id={`${uid}objetivos`} name="objetivos" rows={3} defaultValue={valores.briefing.objetivos} />
             </Campo>
-            <Campo nome="diferenciais" rotulo="Diferenciais" erro={erroDe("diferenciais")}>
-              <Textarea id="diferenciais" name="diferenciais" rows={3} defaultValue={valores.briefing.diferenciais} />
+            <Campo nome={`${uid}diferenciais`} rotulo="Diferenciais" erro={erroDe("diferenciais")}>
+              <Textarea id={`${uid}diferenciais`} name="diferenciais" rows={3} defaultValue={valores.briefing.diferenciais} />
             </Campo>
-            <Campo nome="tomDeVoz" rotulo="Tom de voz" erro={erroDe("tomDeVoz")}>
-              <Input id="tomDeVoz" name="tomDeVoz" placeholder="Ex.: acolhedor e bem-humorado" defaultValue={valores.briefing.tomDeVoz} />
+            <Campo nome={`${uid}tomDeVoz`} rotulo="Tom de voz" erro={erroDe("tomDeVoz")}>
+              <Input id={`${uid}tomDeVoz`} name="tomDeVoz" placeholder="Ex.: acolhedor e bem-humorado" defaultValue={valores.briefing.tomDeVoz} />
             </Campo>
-            <Campo nome="concorrentes" rotulo="Concorrentes" erro={erroDe("concorrentes")}>
-              <Input id="concorrentes" name="concorrentes" defaultValue={valores.briefing.concorrentes} />
+            <Campo nome={`${uid}concorrentes`} rotulo="Concorrentes" erro={erroDe("concorrentes")}>
+              <Input id={`${uid}concorrentes`} name="concorrentes" defaultValue={valores.briefing.concorrentes} />
             </Campo>
-            <Campo nome="pilares" rotulo="Pilares editoriais (separados por vírgula)" erro={erroDe("pilares")} className="sm:col-span-2">
-              <Input id="pilares" name="pilares" placeholder="Produto, Bastidores, Comunidade" defaultValue={valores.briefing.pilares.join(", ")} />
+            <Campo nome={`${uid}pilares`} rotulo="Pilares editoriais (separados por vírgula)" erro={erroDe("pilares")} className="sm:col-span-2">
+              <Input id={`${uid}pilares`} name="pilares" placeholder="Produto, Bastidores, Comunidade" defaultValue={valores.briefing.pilares.join(", ")} />
             </Campo>
           </div>
         </Card>
@@ -108,17 +110,17 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
         <Card>
           <CardHeader title="Contrato" />
           <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-1">
-            <Campo nome="valorMensal" rotulo="Valor mensal (R$)" erro={erroDe("valorMensal")}>
-              <Input id="valorMensal" name="valorMensal" inputMode="decimal" placeholder="1800,00" defaultValue={valores.valorMensal} />
+            <Campo nome={`${uid}valorMensal`} rotulo="Valor mensal (R$)" erro={erroDe("valorMensal")}>
+              <Input id={`${uid}valorMensal`} name="valorMensal" inputMode="decimal" placeholder="1800,00" defaultValue={valores.valorMensal} />
             </Campo>
-            <Campo nome="vencimentoDia" rotulo="Dia do vencimento" erro={erroDe("vencimentoDia")}>
-              <Input id="vencimentoDia" name="vencimentoDia" type="number" min={1} max={31} defaultValue={valores.vencimentoDia} />
+            <Campo nome={`${uid}vencimentoDia`} rotulo="Dia do vencimento" erro={erroDe("vencimentoDia")}>
+              <Input id={`${uid}vencimentoDia`} name="vencimentoDia" type="number" min={1} max={31} defaultValue={valores.vencimentoDia} />
             </Campo>
-            <Campo nome="inicio" rotulo="Início do contrato" erro={erroDe("inicio")}>
-              <Input id="inicio" name="inicio" type="date" defaultValue={valores.inicio} />
+            <Campo nome={`${uid}inicio`} rotulo="Início do contrato" erro={erroDe("inicio")}>
+              <Input id={`${uid}inicio`} name="inicio" type="date" defaultValue={valores.inicio} />
             </Campo>
-            <Campo nome="servicos" rotulo="Serviços incluídos (um por linha)" erro={erroDe("servicos")} className="sm:col-span-2 xl:col-span-1">
-              <Textarea id="servicos" name="servicos" rows={3} placeholder={"12 posts/mês\nRelatório mensal"} defaultValue={valores.servicos.join("\n")} />
+            <Campo nome={`${uid}servicos`} rotulo="Serviços incluídos (um por linha)" erro={erroDe("servicos")} className="sm:col-span-2 xl:col-span-1">
+              <Textarea id={`${uid}servicos`} name="servicos" rows={3} placeholder={"12 posts/mês\nRelatório mensal"} defaultValue={valores.servicos.join("\n")} />
             </Campo>
           </div>
         </Card>

@@ -1,19 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Ban, Copy, ExternalLink, Link2 } from "lucide-react";
+import { Ban, Copy, ExternalLink, Link2, MessageCircle } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Select } from "@/components/ui";
 import { criarLinkAction, revogarLinkAction } from "@/app/(app)/conteudos/actions";
 import { dataCurta } from "@/lib/utils";
+import { useAbrirWhats } from "./whatsapp";
 
-type Link_ = { id: string; token: string; cliente: string; expira: string };
+type Link_ = { id: string; token: string; cliente: string; telefone: string; responsavel: string; pendentes: number; expira: string };
 
 export function GerenciarLinks({
-  clientes, links, podeCriar, podeRevogar,
-}: { clientes: { id: string; nome: string; pendentes: boolean }[]; links: Link_[]; podeCriar: boolean; podeRevogar: boolean }) {
+  agencia, clientes, links, podeCriar, podeRevogar,
+}: { agencia: string; clientes: { id: string; nome: string; pendentes: boolean }[]; links: Link_[]; podeCriar: boolean; podeRevogar: boolean }) {
   const [clienteId, setClienteId] = useState(clientes.find((c) => c.pendentes)?.id ?? clientes[0]?.id ?? "");
   const [dias, setDias] = useState("7");
   const [copiado, setCopiado] = useState<string | null>(null);
+  const abrirWhats = useAbrirWhats();
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
 
@@ -73,7 +75,10 @@ export function GerenciarLinks({
               <span className="truncate text-sm font-medium">{l.cliente}</span>
               <Badge cor="emerald" className="ml-auto">até {dataCurta(l.expira)}</Badge>
             </div>
-            <div className="mt-2 flex gap-1">
+            <div className="mt-2 flex flex-wrap gap-1">
+              <Button size="sm" variant="ghost" onClick={() => abrirWhats({ ...l, agencia, titulo: "", total: l.pendentes })}>
+                <MessageCircle size={12} /> WhatsApp
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => copiar(l.id, l.token)}>
                 <Copy size={12} /> {copiado === l.id ? "Copiado!" : "Copiar"}
               </Button>

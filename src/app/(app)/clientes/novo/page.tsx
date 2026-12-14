@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { ClienteForm } from "@/components/clientes/cliente-form";
+import { NovaVisita } from "@/components/nova-visita";
 import { obterContexto } from "@/server/contexto";
 import { pode } from "@/lib/permissions";
 
@@ -15,7 +16,9 @@ export default async function NovoClientePage() {
         <ArrowLeft size={16} /> Clientes
       </Link>
       <PageHeader title="Novo cliente" sub="Só a empresa é obrigatória. O resto pode ser preenchido depois." />
-      <ClienteForm />
+      <NovaVisita>
+        <ClienteForm />
+      </NovaVisita>
     </>
   );
 }

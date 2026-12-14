@@ -6,12 +6,15 @@ import { ZodError } from "zod";
 import { obterContexto } from "@/server/contexto";
 import { SemPermissao, type Ator } from "@/server/clientes";
 import {
-  alternarChecklist, anexarMidias, atualizarConteudo, comentarInterno, criarConteudo, criarLink, enviarParaAprovacao, ErroRegra,
+  alternarChecklist, anexarMidias, atualizarConteudo, comentarInterno, criarConteudo, criarLink, dadosParaEnvio, enviarParaAprovacao, ErroRegra,
   excluirConteudo, mudarStatus, prepararEnvio, reagendarConteudo, removerMidia, revogarLink, type ConteudoEntrada,
 } from "@/server/conteudos";
 import type { StatusConteudo } from "@/db/schema";
+import type { DadosEnvio } from "@/lib/whatsapp";
 
-export type Resultado = { erro?: string; campos?: Record<string, string>; aviso?: string } | undefined;
+export type Resultado =
+  | { erro?: string; campos?: Record<string, string>; aviso?: string; envio?: DadosEnvio; criado?: string }
+  | undefined;
 
 async function ator(): Promise<Ator> {
   const ctx = await obterContexto();
@@ -60,7 +63,6 @@ function lerFormulario(f: FormData): ConteudoEntrada {
 }
 
 export async function salvarConteudo(id: string | null, _prev: Resultado, f: FormData): Promise<Resultado> {
-  let destino: string;
   let aviso: string | undefined;
   try {
     const a = await ator();
@@ -69,37 +71,68 @@ export async function salvarConteudo(id: string | null, _prev: Resultado, f: For
       const r = await atualizarConteudo(a, id, dados);
       if (!r) return { erro: "Conteúdo não encontrado." };
       if (r.reenviado) aviso = `Versão ${r.conteudo.versao} criada e enviada de novo para aprovação do cliente.`;
-      destino = `/conteudos/${id}`;
     } else {
       const novo = await criarConteudo(a, { ...dados, status: (String(f.get("status") || "ideia") as StatusConteudo) });
-      destino = `/conteudos/${novo.id}`;
+      revalidar();
+      // A tela ainda vai enviar os arquivos e, se for o caso, mandar para aprovação
+      return { criado: novo.id };
     }
   } catch (e) {
     return erro(e);
   }
   revalidar(id ?? undefined);
-  if (id) return { aviso: aviso ?? "Alterações salvas." };
-  redirect(destino);
+  return { aviso: aviso ?? "Alterações salvas." };
+}
+
+const ENVIADO = "Enviado para aprovação. Ele já está em Aprovações.";
+
+/** Os dados da mensagem. Quem não pode gerar link envia para aprovação do mesmo jeito. */
+async function envioDe(a: Ator, id: string): Promise<DadosEnvio | undefined> {
+  try {
+    return (await dadosParaEnvio(a, id)) ?? undefined;
+  } catch (e) {
+    if (!(e instanceof SemPermissao)) console.error(e);
+    return undefined;
+  }
 }
 
 export async function mudarStatusAction(id: string, status: StatusConteudo): Promise<Resultado> {
+  let envio: DadosEnvio | undefined;
   try {
-    await mudarStatus(await ator(), id, status);
+    const a = await ator();
+    if (!(await mudarStatus(a, id, status))) return { erro: "Conteúdo não encontrado." };
+    if (status === "aguardando") envio = await envioDe(a, id);
   } catch (e) {
     return erro(e);
   }
   revalidar(id);
-  return status === "aguardando" ? { aviso: "Enviado para aprovação do cliente." } : undefined;
+  if (status === "aguardando") return { aviso: ENVIADO, envio };
+  if (status === "aprovado") return { aviso: "Marcado como aprovado pela equipe. Para o cliente aprovar pelo link, use “Aguardando aprovação”." };
 }
 
 export async function enviarAction(id: string): Promise<Resultado> {
+  let envio: DadosEnvio | undefined;
   try {
-    await enviarParaAprovacao(await ator(), id);
+    const a = await ator();
+    if (!(await enviarParaAprovacao(a, id))) return { erro: "Conteúdo não encontrado." };
+    envio = await envioDe(a, id);
   } catch (e) {
     return erro(e);
   }
   revalidar(id);
-  return { aviso: "Enviado para aprovação. Gere ou copie o link do cliente na tela Aprovações." };
+  return { aviso: ENVIADO, envio };
+}
+
+/** Para mandar de novo a mensagem de um conteúdo que já está com o cliente */
+export async function abrirEnvioAction(id: string): Promise<Resultado> {
+  try {
+    const envio = await dadosParaEnvio(await ator(), id);
+    if (!envio) return { erro: "Conteúdo não encontrado." };
+    revalidatePath("/aprovacoes"); // pode ter nascido um link novo
+    return { envio };
+  } catch (e) {
+    return erro(e);
+  }
 }
 
 export async function reagendarAction(id: string, data: string): Promise<Resultado> {

@@ -10,6 +10,7 @@ import { comOrganizacao, type Tx } from "@/db/tenant";
 import { pode } from "@/lib/permissions";
 import { MAX_MIDIAS, TIPOS_MIDIA, problemaNoArquivo, type MidiaVista } from "@/lib/midia";
 import { apagarArquivos, arquivosConfigurados, conferirArquivo, paraVista, pastaDe, urlDeEnvio } from "./arquivos";
+import type { DadosEnvio } from "@/lib/whatsapp";
 import { SemPermissao, type Ator } from "./clientes";
 
 /*
@@ -389,12 +390,56 @@ export async function criarLink(ator: Ator, clienteId: string, dias = 7) {
   });
 }
 
+/** Tudo para montar a mensagem ao cliente. Aproveita o link que ele já tem, se ainda valer por mais de um dia. */
+export async function dadosParaEnvio(ator: Ator, conteudoId: string): Promise<DadosEnvio | null> {
+  if (!pode(ator.papel, "link", "create")) throw new SemPermissao();
+  if (!z.uuid().safeParse(conteudoId).success) return null;
+  const achado = await comOrganizacao(ator.organizationId, async (tx) => {
+    const [linha] = await tx
+      .select({ titulo: conteudos.titulo, status: conteudos.status, cliente: clientes })
+      .from(conteudos)
+      .innerJoin(clientes, eq(clientes.id, conteudos.clienteId))
+      .where(eq(conteudos.id, conteudoId))
+      .limit(1);
+    if (!linha) return null;
+    if (linha.status !== "aguardando") throw new ErroRegra("Este conteúdo não está aguardando aprovação.");
+    const total = await tx.$count(conteudos, and(eq(conteudos.clienteId, linha.cliente.id), eq(conteudos.status, "aguardando")));
+    // links_aprovacao não tem RLS: o filtro por organização aqui é obrigatório
+    const [link] = await tx
+      .select({ token: linksAprovacao.token })
+      .from(linksAprovacao)
+      .where(
+        and(
+          eq(linksAprovacao.organizationId, ator.organizationId),
+          eq(linksAprovacao.clienteId, linha.cliente.id),
+          isNull(linksAprovacao.revogadoEm),
+          gt(linksAprovacao.expiraEm, new Date(Date.now() + 86_400_000)),
+        ),
+      )
+      .orderBy(desc(linksAprovacao.expiraEm))
+      .limit(1);
+    return { ...linha, total, token: link?.token };
+  });
+  if (!achado) return null;
+  const [org] = await db.select({ nome: organization.name }).from(organization).where(eq(organization.id, ator.organizationId)).limit(1);
+  const { cliente } = achado;
+  return {
+    token: achado.token ?? (await criarLink(ator, cliente.id, 15)).token,
+    telefone: cliente.whatsapp,
+    cliente: cliente.empresa,
+    responsavel: cliente.responsavel,
+    agencia: org?.nome ?? "",
+    titulo: achado.titulo,
+    total: achado.total,
+  };
+}
+
 export async function listarLinks(ator: Ator) {
   exigir(ator, "read");
   // links_aprovacao não tem RLS: o filtro por organização aqui é obrigatório
   return comOrganizacao(ator.organizationId, (tx) =>
     tx
-      .select({ l: linksAprovacao, cliente: clientes.empresa })
+      .select({ l: linksAprovacao, cliente: clientes.empresa, telefone: clientes.whatsapp, responsavel: clientes.responsavel })
       .from(linksAprovacao)
       .innerJoin(clientes, eq(clientes.id, linksAprovacao.clienteId))
       .where(and(eq(linksAprovacao.organizationId, ator.organizationId), isNull(linksAprovacao.revogadoEm), gt(linksAprovacao.expiraEm, new Date())))

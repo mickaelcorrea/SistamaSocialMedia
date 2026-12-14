@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Badge, Card, CardHeader, ClienteLogo, PageHeader } from "@/components/ui";
 import { GerenciarLinks } from "@/components/conteudos/links";
+import { NovaVisita } from "@/components/nova-visita";
+import { BotaoWhats, ComWhats } from "@/components/conteudos/whatsapp";
 import { obterContexto } from "@/server/contexto";
 import { listarClientes } from "@/server/clientes";
 import { listarConteudos, listarDecisoes, listarLinks } from "@/server/conteudos";
@@ -14,27 +16,35 @@ const quando = (d: Date) =>
 export default async function AprovacoesPage() {
   const ctx = await obterContexto();
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
-  const [aguardando, alteracao, links, decisoes, clientes] = await Promise.all([
-    listarConteudos(ator, { status: "aguardando" }),
-    listarConteudos(ator, { status: "alteracao" }),
+  const [todos, links, decisoes, clientes] = await Promise.all([
+    listarConteudos(ator),
     listarLinks(ator),
     listarDecisoes(ator, 30),
     listarClientes(ator),
   ]);
+  const aguardando = todos.filter((c) => c.status === "aguardando");
+  const alteracao = todos.filter((c) => c.status === "alteracao");
+  const naoEnviados = todos
+    .filter((c) => ["ideia", "planejamento", "producao", "revisao"].includes(c.status))
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const podeEnviar = pode(ctx.papel, "conteudo", "update");
+  const podeLink = pode(ctx.papel, "link", "create");
   const pendentes = [...aguardando, ...alteracao];
   const hoje = hojeSP();
   const comPendencia = new Set(aguardando.map((c) => c.clienteId));
 
   return (
-    <>
+    <NovaVisita>
+    <ComWhats>
       <PageHeader title="Aprovações" sub="O que está com os clientes, os links de aprovação e o histórico de decisões" />
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+        <div className="space-y-6 xl:col-span-2">
+        <Card>
           <CardHeader title="Com o cliente ou voltando para ajustes" sub={`${aguardando.length} aguardando · ${alteracao.length} com alteração pedida`} />
           {pendentes.length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-zinc-500">
-              Nada pendente. Para mandar um conteúdo ao cliente, abra-o e clique em “Enviar para aprovação”.
+              Nada com o cliente agora.{naoEnviados.length > 0 && " Escolha um conteúdo abaixo e clique em “Enviar para aprovação”."}
             </p>
           ) : (
             <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -42,8 +52,8 @@ export default async function AprovacoesPage() {
                 const st = infoStatus(p.status);
                 const dias = p.data ? diffDias(p.data, hoje) : null;
                 return (
-                  <li key={p.id}>
-                    <Link href={`/conteudos/${p.id}`} className="flex flex-wrap items-center gap-4 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                  <li key={p.id} className="flex flex-wrap items-center justify-end gap-3 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                    <Link href={`/conteudos/${p.id}`} className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-4">
                       <ClienteLogo nome={p.clienteNome} cor={p.clienteCor} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{p.titulo}</p>
@@ -58,6 +68,7 @@ export default async function AprovacoesPage() {
                       )}
                       <Badge cor={st.cor}>{st.label}</Badge>
                     </Link>
+                    {podeLink && p.status === "aguardando" && <BotaoWhats conteudoId={p.id} />}
                   </li>
                 );
               })}
@@ -65,11 +76,40 @@ export default async function AprovacoesPage() {
           )}
         </Card>
 
+        {naoEnviados.length > 0 && (
+          <Card>
+            <CardHeader title="Ainda não enviados ao cliente" sub="O cliente só vê depois que você enviar" />
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {naoEnviados.slice(0, 20).map((p) => {
+                const st = infoStatus(p.status);
+                return (
+                  <li key={p.id} className="flex flex-wrap items-center justify-end gap-3 px-5 py-3">
+                    <Link href={`/conteudos/${p.id}`} className="flex min-w-0 flex-1 basis-64 items-center gap-4">
+                      <ClienteLogo nome={p.clienteNome} cor={p.clienteCor} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{p.titulo}</p>
+                        <p className="text-xs text-zinc-500">
+                          {p.clienteNome} · {p.formato} · {p.midias.length === 0 ? "sem arquivo" : `${p.midias.length} arquivo(s)`}
+                        </p>
+                      </div>
+                      <Badge cor={st.cor}>{st.label}</Badge>
+                    </Link>
+                    {podeEnviar && <BotaoWhats conteudoId={p.id} novo />}
+                  </li>
+                );
+              })}
+            </ul>
+            {naoEnviados.length > 20 && <p className="px-5 py-3 text-xs text-zinc-500">Mostrando os 20 mais recentes. Os outros estão em Conteúdos.</p>}
+          </Card>
+        )}
+        </div>
+
         <GerenciarLinks
-          podeCriar={pode(ctx.papel, "link", "create")}
+          agencia={ctx.organizacao.nome}
+          podeCriar={podeLink}
           podeRevogar={pode(ctx.papel, "link", "revoke")}
           clientes={clientes.map((c) => ({ id: c.id, nome: c.empresa, pendentes: comPendencia.has(c.id) }))}
-          links={links.map(({ l, cliente }) => ({ id: l.id, token: l.token, cliente, expira: l.expiraEm.toISOString().slice(0, 10) }))}
+          links={links.map(({ l, cliente, telefone, responsavel }) => ({ id: l.id, token: l.token, cliente, telefone, responsavel, pendentes: aguardando.filter((c) => c.clienteId === l.clienteId).length, expira: l.expiraEm.toISOString().slice(0, 10) }))}
         />
 
         <Card className="xl:col-span-3">
@@ -114,6 +154,7 @@ export default async function AprovacoesPage() {
           )}
         </Card>
       </div>
-    </>
+    </ComWhats>
+    </NovaVisita>
   );
 }

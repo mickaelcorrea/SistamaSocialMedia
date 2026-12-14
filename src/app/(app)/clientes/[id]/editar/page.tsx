@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { ClienteForm } from "@/components/clientes/cliente-form";
+import { NovaVisita } from "@/components/nova-visita";
 import { obterContexto } from "@/server/contexto";
 import { obterCliente } from "@/server/clientes";
 import { pode } from "@/lib/permissions";
@@ -20,25 +21,27 @@ export default async function EditarClientePage({ params }: PageProps<"/clientes
         <ArrowLeft size={16} /> {c.empresa}
       </Link>
       <PageHeader title={`Editar ${c.empresa}`} />
-      <ClienteForm
-        id={c.id}
-        valores={{
-          empresa: c.empresa,
-          responsavel: c.responsavel,
-          segmento: c.segmento,
-          email: c.email,
-          whatsapp: c.whatsapp,
-          instagram: c.instagram,
-          status: c.status,
-          inicio: c.inicio ?? "",
-          vencimentoDia: c.vencimentoDia ? String(c.vencimentoDia) : "",
-          valorMensal: c.valorMensalCentavos ? (c.valorMensalCentavos / 100).toFixed(2).replace(".", ",") : "",
-          servicos: c.servicos,
-          canais: c.canais,
-          paleta: c.paleta,
-          briefing: c.briefing,
-        }}
-      />
+      <NovaVisita>
+        <ClienteForm
+          id={c.id}
+          valores={{
+            empresa: c.empresa,
+            responsavel: c.responsavel,
+            segmento: c.segmento,
+            email: c.email,
+            whatsapp: c.whatsapp,
+            instagram: c.instagram,
+            status: c.status,
+            inicio: c.inicio ?? "",
+            vencimentoDia: c.vencimentoDia ? String(c.vencimentoDia) : "",
+            valorMensal: c.valorMensalCentavos ? (c.valorMensalCentavos / 100).toFixed(2).replace(".", ",") : "",
+            servicos: c.servicos,
+            canais: c.canais,
+            paleta: c.paleta,
+            briefing: c.briefing,
+          }}
+        />
+      </NovaVisita>
     </>
   );
 }

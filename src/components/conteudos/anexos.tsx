@@ -19,46 +19,75 @@ function enviarArquivo(url: string, arquivo: File, aoAndar: (bytes: number) => v
   });
 }
 
-export function AnexosMidia({ conteudoId, midias, podeEditar, ligado, previa, aoTerminar }: {
+const paraPedido = (a: File) => ({ nome: a.name, tipo: a.type, tamanho: a.size });
+
+/** Envia e anexa a um conteúdo que já existe. Nunca lança erro: devolve a mensagem. */
+export async function anexarArquivos(conteudoId: string, arquivos: File[], aoAndar: (porcento: number) => void): Promise<Resultado> {
+  try {
+    const { envios, erro } = await prepararEnvioAction(conteudoId, arquivos.map(paraPedido));
+    if (!envios) return { erro: erro ?? "Não foi possível enviar. Tente novamente." };
+    const total = arquivos.reduce((s, a) => s + a.size, 0);
+    let prontos = 0;
+    for (const [i, a] of arquivos.entries()) {
+      await enviarArquivo(envios[i].url, a, (n) => aoAndar(Math.min(99, Math.round(((prontos + n) / total) * 100))));
+      prontos += a.size;
+    }
+    return await anexarMidiasAction(conteudoId, envios.map((e, i) => ({ chave: e.chave, nome: arquivos[i].name })));
+  } catch {
+    return { erro: "O envio foi interrompido. Confira a internet e tente de novo." };
+  }
+}
+
+/** Arquivo escolhido antes de o conteúdo existir: só sobe quando a pessoa clica em criar */
+export type Guardado = { arquivo: File; url: string };
+
+export function AnexosMidia({ conteudoId, midias, podeEditar, ligado, previa, aoTerminar, guardados = [], aoGuardar, enviandoNovo = null }: {
   conteudoId?: string;
   midias: MidiaVista[];
   podeEditar: boolean;
   ligado: boolean;
   previa: { cor: string; titulo: string; formato: string };
   aoTerminar: (r: Resultado) => void;
+  guardados?: Guardado[];
+  aoGuardar?: (g: Guardado[]) => void;
+  enviandoNovo?: number | null;
 }) {
   const campo = useRef<HTMLInputElement>(null);
-  const [andamento, setAndamento] = useState<number | null>(null);
+  const [enviando, setEnviando] = useState<number | null>(null);
+  const andamento = enviando ?? enviandoNovo;
   const [removendo, iniciar] = useTransition();
   const [confirmar, setConfirmar] = useState<string | null>(null);
-  const podeMexer = podeEditar && ligado && !!conteudoId;
+  const podeMexer = podeEditar && ligado;
+  const vistas: MidiaVista[] = conteudoId ? midias : guardados.map((g) => ({ id: g.url, nome: g.arquivo.name, tipo: g.arquivo.type, url: g.url }));
 
   async function escolher(lista: FileList | null) {
     const arquivos = [...(lista ?? [])];
     if (campo.current) campo.current.value = "";
-    if (!arquivos.length || !conteudoId) return;
-    if (midias.length + arquivos.length > MAX_MIDIAS) return aoTerminar({ erro: `Cada conteúdo aceita até ${MAX_MIDIAS} arquivos.` });
-    const pedidos = arquivos.map((a) => ({ nome: a.name, tipo: a.type, tamanho: a.size }));
-    const problema = pedidos.map(problemaNoArquivo).find(Boolean);
+    if (!arquivos.length) return;
+    if (vistas.length + arquivos.length > MAX_MIDIAS) return aoTerminar({ erro: `Cada conteúdo aceita até ${MAX_MIDIAS} arquivos.` });
+    const problema = arquivos.map(paraPedido).map(problemaNoArquivo).find(Boolean);
     if (problema) return aoTerminar({ erro: problema });
 
     aoTerminar(undefined);
-    setAndamento(0);
-    try {
-      const { envios, erro } = await prepararEnvioAction(conteudoId, pedidos);
-      if (!envios) return aoTerminar({ erro: erro ?? "Não foi possível enviar. Tente novamente." });
-      const total = arquivos.reduce((s, a) => s + a.size, 0);
-      let prontos = 0;
-      for (const [i, a] of arquivos.entries()) {
-        await enviarArquivo(envios[i].url, a, (n) => setAndamento(Math.min(99, Math.round(((prontos + n) / total) * 100))));
-        prontos += a.size;
-      }
-      aoTerminar(await anexarMidiasAction(conteudoId, envios.map((e, i) => ({ chave: e.chave, nome: arquivos[i].name }))));
-    } catch {
-      aoTerminar({ erro: "O envio foi interrompido. Confira a internet e tente de novo." });
-    } finally {
-      setAndamento(null);
+    if (!conteudoId) {
+      aoGuardar?.([...guardados, ...arquivos.map((arquivo) => ({ arquivo, url: URL.createObjectURL(arquivo) }))]);
+      return;
     }
+    setEnviando(0);
+    aoTerminar(await anexarArquivos(conteudoId, arquivos, setEnviando));
+    setEnviando(null);
+  }
+
+  function remover(id: string) {
+    if (!conteudoId) {
+      URL.revokeObjectURL(id);
+      aoGuardar?.(guardados.filter((g) => g.url !== id));
+      return;
+    }
+    iniciar(async () => {
+      aoTerminar(await removerMidiaAction(conteudoId, id));
+      setConfirmar(null);
+    });
   }
 
   return (
@@ -68,7 +97,7 @@ export function AnexosMidia({ conteudoId, midias, podeEditar, ligado, previa, ao
         sub="O cliente vê estes arquivos na aprovação"
         action={
           podeMexer && (
-            <Button type="button" size="sm" variant="secondary" disabled={andamento !== null || midias.length >= MAX_MIDIAS} onClick={() => campo.current?.click()}>
+            <Button type="button" size="sm" variant="secondary" disabled={andamento !== null || vistas.length >= MAX_MIDIAS} onClick={() => campo.current?.click()}>
               <ImagePlus size={14} /> {andamento === null ? "Adicionar" : `Enviando ${andamento}%`}
             </Button>
           )
@@ -81,9 +110,9 @@ export function AnexosMidia({ conteudoId, midias, podeEditar, ligado, previa, ao
             <div className="h-full rounded-full bg-vinho transition-all dark:bg-brand-400" style={{ width: `${andamento}%` }} />
           </div>
         )}
-        {midias.length > 0 ? (
+        {vistas.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {midias.map((m, i) => (
+            {vistas.map((m, i) => (
               <li key={m.id}>
                 <a href={m.url} target="_blank" rel="noreferrer" className="relative block aspect-square overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
                   {ehVideo(m.tipo) ? (
@@ -104,7 +133,7 @@ export function AnexosMidia({ conteudoId, midias, podeEditar, ligado, previa, ao
                       <button
                         type="button"
                         disabled={removendo}
-                        onClick={() => iniciar(async () => { aoTerminar(await removerMidiaAction(conteudoId, m.id)); setConfirmar(null); })}
+                        onClick={() => remover(m.id)}
                         className="text-xs font-medium text-rose-600"
                       >
                         {removendo ? "Removendo…" : "Remover?"}
@@ -121,13 +150,18 @@ export function AnexosMidia({ conteudoId, midias, podeEditar, ligado, previa, ao
         ) : (
           <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
             <ArtePreview cor={previa.cor} titulo={previa.titulo} formato={previa.formato} />
-            <p className="self-center text-sm text-zinc-500">
-              {!conteudoId
-                ? "Crie o conteúdo primeiro. Depois você anexa as imagens e vídeos aqui."
-                : !ligado
-                  ? "O envio de arquivos ainda não foi ligado neste sistema."
-                  : `Nenhum arquivo ainda. Aceita até ${MAX_MIDIAS}: imagens de até 20 MB e vídeos de até 300 MB.`}
-            </p>
+            <div className="self-center text-sm text-zinc-500">
+              {podeMexer && (
+                <Button type="button" className="mb-3" disabled={andamento !== null} onClick={() => campo.current?.click()}>
+                  <ImagePlus size={16} /> Escolher imagens ou vídeos
+                </Button>
+              )}
+              <p>
+                {ligado
+                  ? `Nenhum arquivo ainda. Aceita até ${MAX_MIDIAS}: imagens de até 20 MB e vídeos de até 300 MB.`
+                  : "O envio de arquivos ainda não foi ligado neste sistema."}
+              </p>
+            </div>
           </div>
         )}
       </div>
