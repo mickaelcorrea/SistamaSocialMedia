@@ -3,6 +3,7 @@
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { Check, MessageSquare, X, CalendarDays, ShieldCheck } from "lucide-react";
 import { ArtePreview, Badge, Button, Card, ClienteLogo, Input, Textarea } from "@/components/ui";
+import { enviarSemLimpar, usePronto } from "@/lib/formulario";
 import { decidir, type ResultadoDecisao } from "@/app/aprovar/[token]/actions";
 import { NOME_CANAL, type ItemConteudo } from "@/lib/conteudo-ui";
 import type { PecaParaCliente } from "@/server/conteudos";
@@ -107,6 +108,7 @@ export function PaginaAprovacao({ token, dados }: { token: string; dados: Dados 
 
 function Peca({ token, peca, cor, nome }: { token: string; peca: PecaParaCliente; cor: string; nome: string }) {
   const [estado, acao, enviando] = useActionState<ResultadoDecisao, FormData>(decidir.bind(null, token), undefined);
+  const pronto = usePronto();
   const [modo, setModo] = useState<"botoes" | "alteracao" | "reprovado">("botoes");
   const d = peca.dados;
 
@@ -154,7 +156,7 @@ function Peca({ token, peca, cor, nome }: { token: string; peca: PecaParaCliente
             </ul>
           )}
 
-          <form action={acao} className="mt-auto pt-5">
+          <form onSubmit={enviarSemLimpar(acao)} className="mt-auto pt-5">
             <input type="hidden" name="conteudoId" value={peca.id} />
             <input type="hidden" name="versao" value={peca.versao} />
             <input type="hidden" name="nome" value={nome} />
@@ -163,7 +165,7 @@ function Peca({ token, peca, cor, nome }: { token: string; peca: PecaParaCliente
             )}
             {modo === "botoes" ? (
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" name="decisao" value="aprovado" variant="success" disabled={enviando}>
+                <Button type="submit" name="decisao" value="aprovado" variant="success" disabled={enviando || !pronto}>
                   <Check size={16} /> {enviando ? "Registrando…" : "Aprovar"}
                 </Button>
                 <Button type="button" variant="secondary" onClick={() => setModo("alteracao")}>
@@ -181,7 +183,7 @@ function Peca({ token, peca, cor, nome }: { token: string; peca: PecaParaCliente
                 <Textarea id={`c-${peca.id}`} name="comentario" rows={3} required autoFocus />
                 <input type="hidden" name="decisao" value={modo} />
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button type="submit" variant={modo === "reprovado" ? "danger" : "primary"} disabled={enviando}>
+                  <Button type="submit" variant={modo === "reprovado" ? "danger" : "primary"} disabled={enviando || !pronto}>
                     {enviando ? "Enviando…" : modo === "alteracao" ? "Enviar pedido de alteração" : "Reprovar"}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setModo("botoes")}>Cancelar</Button>

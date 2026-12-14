@@ -5,7 +5,6 @@ import { FiltrosClientes } from "@/components/clientes/filtros";
 import { obterContexto } from "@/server/contexto";
 import { listarClientes } from "@/server/clientes";
 import { pode } from "@/lib/permissions";
-import { organizacao as planoDemo } from "@/lib/mock";
 import { brlCentavos, CANAL_LABEL } from "@/lib/utils";
 
 const COR_STATUS = { ativo: "emerald", pausado: "amber", inativo: "zinc" } as const;
@@ -23,14 +22,13 @@ export default async function ClientesPage({ searchParams }: PageProps<"/cliente
     busca || status ? listarClientes(ator) : null,
   ]);
   const total = (todos ?? lista).length;
-  const limite = planoDemo.limites.clientes;
-  const podeCriar = pode(ctx.papel, "cliente", "create") && total < limite;
+  const podeCriar = pode(ctx.papel, "cliente", "create");
 
   return (
     <>
       <PageHeader
         title="Clientes"
-        sub={`${total} de ${limite} clientes do plano ${planoDemo.plano}`}
+        sub={total === 1 ? "1 cliente cadastrado" : `${total} clientes cadastrados`}
         actions={
           podeCriar ? (
             <LinkButton href="/clientes/novo">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
 import { salvarCliente, type EstadoForm } from "@/app/(app)/clientes/actions";
+import { enviarSemLimpar, usePronto } from "@/lib/formulario";
 import { CANAL_LABEL, cn } from "@/lib/utils";
 
 export type ClienteFormValores = {
@@ -30,40 +31,42 @@ export const VAZIO: ClienteFormValores = {
 };
 
 const CANAIS = { ...CANAL_LABEL, youtube: "YouTube" };
+const ROTULOS: Record<string, string> = {
+  empresa: "Empresa", responsavel: "Responsável", segmento: "Segmento", email: "E-mail", whatsapp: "WhatsApp",
+  instagram: "Instagram", publico: "Público-alvo", objetivos: "Objetivos", diferenciais: "Diferenciais", tomDeVoz: "Tom de voz",
+  concorrentes: "Concorrentes", pilares: "Pilares editoriais", valorMensal: "Valor mensal", vencimentoDia: "Dia do vencimento",
+  inicio: "Início do contrato", servicos: "Serviços", canais: "Redes sociais", paleta: "Paleta",
+};
 const PALETA_PADRAO = ["#531b24", "#6a2931", "#c6b7a2", "#f3ece2"];
 
 export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: ClienteFormValores }) {
   const [estado, acao, salvando] = useActionState<EstadoForm, FormData>(salvarCliente.bind(null, id ?? null), undefined);
+  const pronto = usePronto();
   const erroDe = (campo: string) => estado?.campos?.[campo];
   const paleta = valores.paleta.length ? valores.paleta : [];
 
   return (
-    <form action={acao} className="grid gap-6 xl:grid-cols-3">
+    <form onSubmit={enviarSemLimpar(acao)} className="grid gap-6 xl:grid-cols-3">
       <div className="space-y-6 xl:col-span-2">
-        {estado?.erro && (
-          <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
-            {estado.erro}
-          </p>
-        )}
         <Card>
           <CardHeader title="Dados do cliente" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <Campo nome="empresa" rotulo="Empresa *" erro={erroDe("empresa")} className="sm:col-span-2">
               <Input id="empresa" name="empresa" required minLength={2} defaultValue={valores.empresa} />
             </Campo>
-            <Campo nome="responsavel" rotulo="Responsável">
+            <Campo nome="responsavel" rotulo="Responsável" erro={erroDe("responsavel")}>
               <Input id="responsavel" name="responsavel" defaultValue={valores.responsavel} />
             </Campo>
-            <Campo nome="segmento" rotulo="Segmento">
+            <Campo nome="segmento" rotulo="Segmento" erro={erroDe("segmento")}>
               <Input id="segmento" name="segmento" placeholder="Ex.: Cafeteria" defaultValue={valores.segmento} />
             </Campo>
             <Campo nome="email" rotulo="E-mail" erro={erroDe("email")}>
               <Input id="email" name="email" type="email" defaultValue={valores.email} />
             </Campo>
-            <Campo nome="whatsapp" rotulo="WhatsApp">
+            <Campo nome="whatsapp" rotulo="WhatsApp" erro={erroDe("whatsapp")}>
               <Input id="whatsapp" name="whatsapp" inputMode="tel" placeholder="(48) 99999-9999" defaultValue={valores.whatsapp} />
             </Campo>
-            <Campo nome="instagram" rotulo="Instagram">
+            <Campo nome="instagram" rotulo="Instagram" erro={erroDe("instagram")}>
               <Input id="instagram" name="instagram" placeholder="@perfil" defaultValue={valores.instagram} />
             </Campo>
             <Campo nome="status" rotulo="Status">
@@ -79,22 +82,22 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
         <Card>
           <CardHeader title="Briefing" sub="Também é o contexto que a IA vai usar para este cliente" />
           <div className="grid gap-4 p-5 sm:grid-cols-2">
-            <Campo nome="publico" rotulo="Público-alvo" className="sm:col-span-2">
+            <Campo nome="publico" rotulo="Público-alvo" erro={erroDe("publico")} className="sm:col-span-2">
               <Textarea id="publico" name="publico" rows={2} defaultValue={valores.briefing.publico} />
             </Campo>
-            <Campo nome="objetivos" rotulo="Objetivos">
+            <Campo nome="objetivos" rotulo="Objetivos" erro={erroDe("objetivos")}>
               <Textarea id="objetivos" name="objetivos" rows={3} defaultValue={valores.briefing.objetivos} />
             </Campo>
-            <Campo nome="diferenciais" rotulo="Diferenciais">
+            <Campo nome="diferenciais" rotulo="Diferenciais" erro={erroDe("diferenciais")}>
               <Textarea id="diferenciais" name="diferenciais" rows={3} defaultValue={valores.briefing.diferenciais} />
             </Campo>
-            <Campo nome="tomDeVoz" rotulo="Tom de voz">
+            <Campo nome="tomDeVoz" rotulo="Tom de voz" erro={erroDe("tomDeVoz")}>
               <Input id="tomDeVoz" name="tomDeVoz" placeholder="Ex.: acolhedor e bem-humorado" defaultValue={valores.briefing.tomDeVoz} />
             </Campo>
-            <Campo nome="concorrentes" rotulo="Concorrentes">
+            <Campo nome="concorrentes" rotulo="Concorrentes" erro={erroDe("concorrentes")}>
               <Input id="concorrentes" name="concorrentes" defaultValue={valores.briefing.concorrentes} />
             </Campo>
-            <Campo nome="pilares" rotulo="Pilares editoriais (separados por vírgula)" className="sm:col-span-2">
+            <Campo nome="pilares" rotulo="Pilares editoriais (separados por vírgula)" erro={erroDe("pilares")} className="sm:col-span-2">
               <Input id="pilares" name="pilares" placeholder="Produto, Bastidores, Comunidade" defaultValue={valores.briefing.pilares.join(", ")} />
             </Campo>
           </div>
@@ -114,7 +117,7 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
             <Campo nome="inicio" rotulo="Início do contrato" erro={erroDe("inicio")}>
               <Input id="inicio" name="inicio" type="date" defaultValue={valores.inicio} />
             </Campo>
-            <Campo nome="servicos" rotulo="Serviços incluídos (um por linha)" className="sm:col-span-2 xl:col-span-1">
+            <Campo nome="servicos" rotulo="Serviços incluídos (um por linha)" erro={erroDe("servicos")} className="sm:col-span-2 xl:col-span-1">
               <Textarea id="servicos" name="servicos" rows={3} placeholder={"12 posts/mês\nRelatório mensal"} defaultValue={valores.servicos.join("\n")} />
             </Campo>
           </div>
@@ -142,6 +145,19 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
           </div>
         </Card>
 
+        {/* Junto do botão: no celular, um aviso no topo ficava fora da tela */}
+        {estado?.erro && !salvando && (
+          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
+            <p>{estado.erro}</p>
+            {estado.campos && (
+              <ul className="mt-1 list-disc pl-5">
+                {Object.entries(estado.campos).map(([campo, texto]) => (
+                  <li key={campo}>{ROTULOS[campo] ?? campo}: {texto}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <div className="flex gap-2">
           <Link
             href={id ? `/clientes/${id}` : "/clientes"}
@@ -149,7 +165,7 @@ export function ClienteForm({ id, valores = VAZIO }: { id?: string; valores?: Cl
           >
             Cancelar
           </Link>
-          <Button type="submit" className="flex-1" disabled={salvando}>
+          <Button type="submit" className="flex-1" disabled={salvando || !pronto}>
             {salvando ? "Salvando…" : id ? "Salvar alterações" : "Cadastrar cliente"}
           </Button>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { enviarSemLimpar, usePronto } from "@/lib/formulario";
 import { useActionState, useState, useTransition } from "react";
 import { ArrowLeft, Send, Trash2, Plus, X, History, CheckCircle2, MessageSquare, AlertTriangle } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
@@ -62,6 +63,7 @@ const quando = (iso: string) =>
 export function EditorConteudo({ inicial, historico, opcoes }: { inicial: EditorDados; historico?: Historico; opcoes: Opcoes }) {
   const id = inicial.id;
   const [estado, acao, salvando] = useActionState<Resultado, FormData>(salvarConteudo.bind(null, id ?? null), undefined);
+  const pronto = usePronto();
   const [clienteId, setClienteId] = useState(inicial.clienteId);
   const [titulo, setTitulo] = useState(inicial.titulo);
   const [formato, setFormato] = useState(inicial.formato);
@@ -133,7 +135,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
         </p>
       )}
 
-      <form action={acao} onSubmit={() => setMsg(undefined)} className="grid gap-6 xl:grid-cols-3">
+      <form onSubmit={(e) => { setMsg(undefined); enviarSemLimpar(acao)(e); }} className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Card className="p-5">
             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -245,7 +247,7 @@ export function EditorConteudo({ inicial, historico, opcoes }: { inicial: Editor
 
           {opcoes.podeEditar && (
             <div className="flex justify-end">
-              <Button type="submit" disabled={salvando}>{salvando ? "Salvando…" : id ? "Salvar alterações" : "Criar conteúdo"}</Button>
+              <Button type="submit" disabled={salvando || !pronto}>{salvando ? "Salvando…" : id ? "Salvar alterações" : "Criar conteúdo"}</Button>
             </div>
           )}
         </div>

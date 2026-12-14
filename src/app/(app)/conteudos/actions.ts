@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
 import { obterContexto } from "@/server/contexto";
 import { SemPermissao, type Ator } from "@/server/clientes";
@@ -19,6 +19,7 @@ async function ator(): Promise<Ator> {
 }
 
 function erro(e: unknown): Resultado {
+  unstable_rethrow(e); // o redirecionamento para o login também chega aqui
   if (e instanceof SemPermissao || e instanceof ErroRegra) return { erro: e.message };
   if (e instanceof ZodError) {
     const campos: Record<string, string> = {};
@@ -59,10 +60,10 @@ function lerFormulario(f: FormData): ConteudoEntrada {
 }
 
 export async function salvarConteudo(id: string | null, _prev: Resultado, f: FormData): Promise<Resultado> {
-  const a = await ator();
   let destino: string;
   let aviso: string | undefined;
   try {
+    const a = await ator();
     const dados = lerFormulario(f);
     if (id) {
       const r = await atualizarConteudo(a, id, dados);
