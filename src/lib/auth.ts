@@ -8,11 +8,16 @@ import * as schema from "@/db/schema";
 import { ac, roles } from "./permissions";
 import { enviarEmail } from "@/server/email";
 
-const urlBase = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+// Na Vercel o endereço vem da própria plataforma; BETTER_AUTH_URL só é preciso para domínio próprio
+const https = (host?: string) => (host ? `https://${host}` : undefined);
+const urlBase =
+  process.env.BETTER_AUTH_URL || https(process.env.VERCEL_PROJECT_PRODUCTION_URL) || "http://localhost:3000";
+const outrosEnderecos = [https(process.env.VERCEL_URL), https(process.env.VERCEL_BRANCH_URL)].filter((u) => u !== undefined);
 
 export const auth = betterAuth({
   appName: "Pauta",
   baseURL: urlBase,
+  trustedOrigins: outrosEnderecos,
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   advanced: {

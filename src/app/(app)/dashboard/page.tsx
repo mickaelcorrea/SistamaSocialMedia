@@ -1,55 +1,96 @@
 import Link from "next/link";
-import { Users, Layers, Clock, AlertTriangle, Wallet, Plus, CalendarDays } from "lucide-react";
-import { Card, CardHeader, PageHeader, StatCard, StatusBadge, ClienteLogo, LinkButton, Avatar, Badge } from "@/components/ui";
-import { BarChart } from "@/components/charts";
-import {
-  HOJE, clientes, conteudos, tarefas, transacoes, faturamentoMensal, getCliente, getUsuario,
-} from "@/lib/mock";
-import { brl, dataCurta, diffDias, CANAL_LABEL } from "@/lib/utils";
+import { Users, Layers, Clock, AlertTriangle, Wallet, Plus, CalendarDays, MessageSquareWarning } from "lucide-react";
+import { Card, CardHeader, PageHeader, StatCard, ClienteLogo, LinkButton, Badge, Empty } from "@/components/ui";
+import { obterContexto } from "@/server/contexto";
+import { listarClientes } from "@/server/clientes";
+import { listarConteudos } from "@/server/conteudos";
+import { pode } from "@/lib/permissions";
+import { STATUS_INFO, NOME_CANAL, hojeSP, infoStatus } from "@/lib/conteudo-ui";
+import { brlCentavos, dataCurta, parseData, diaDaSemana, MESES_LONGOS } from "@/lib/utils";
 
-export default function DashboardPage() {
-  const ativos = clientes.filter((c) => c.status === "ativo").length;
+const DIAS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const EM_PRODUCAO = ["ideia", "planejamento", "producao", "revisao"];
+
+function saudacao() {
+  const hora = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  return hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+}
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+export default async function DashboardPage() {
+  const ctx = await obterContexto();
+  const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
+  const [clientes, conteudos] = await Promise.all([listarClientes(ator), listarConteudos(ator)]);
+
+  const hoje = hojeSP();
+  const { m, d } = parseData(hoje);
+  const mes = hoje.slice(0, 7);
+
+  const ativos = clientes.filter((c) => c.status === "ativo");
   const pausados = clientes.filter((c) => c.status === "pausado").length;
-  const doMes = conteudos.filter((c) => c.data.startsWith("2026-12"));
+  const mensalidades = ativos.reduce((s, c) => s + c.valorMensalCentavos, 0);
+
+  const doMes = conteudos.filter((c) => c.data?.startsWith(mes));
   const publicados = doMes.filter((c) => c.status === "publicado").length;
-  const emProducao = doMes.filter((c) => ["planejamento", "producao", "revisao"].includes(c.status)).length;
+  const emProducao = doMes.filter((c) => EM_PRODUCAO.includes(c.status)).length;
   const aguardando = conteudos.filter((c) => c.status === "aguardando");
   const alteracoes = conteudos.filter((c) => c.status === "alteracao");
-  const atrasados = conteudos.filter((c) => c.data < HOJE && c.status !== "publicado");
+  const atrasados = conteudos.filter((c) => c.data && c.data < hoje && c.status !== "publicado");
+  // A lista já vem ordenada por data e horário
+  const proximas = conteudos.filter((c) => c.data && c.data >= hoje && c.status !== "publicado").slice(0, 6);
 
-  const proximas = conteudos
-    .filter((c) => c.data >= HOJE && c.status !== "publicado")
-    .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
-    .slice(0, 6);
-
-  const tarefasHoje = tarefas
-    .filter((t) => t.status !== "feito" && diffDias(t.prazo, HOJE) <= 2)
-    .sort((a, b) => a.prazo.localeCompare(b.prazo));
-
-  const receitas = transacoes.filter((t) => t.tipo === "receita");
-  const recebido = receitas.filter((t) => t.status === "pago").reduce((s, t) => s + t.valor, 0);
-  const pendente = receitas.filter((t) => t.status !== "pago").reduce((s, t) => s + t.valor, 0);
+  const etapas = STATUS_INFO.map((s) => ({ ...s, total: conteudos.filter((c) => c.status === s.id).length }));
+  const maior = Math.max(1, ...etapas.map((e) => e.total));
+  const podeCriar = pode(ctx.papel, "conteudo", "create") && clientes.length > 0;
 
   return (
     <>
       <PageHeader
-        title="Bom dia, Mariana 👋"
-        sub="Quarta-feira, 9 de dezembro · aqui está o resumo da sua operação"
+        title={`${saudacao()}, ${ctx.usuario.nome.split(" ")[0]} 👋`}
+        sub={`${DIAS[diaDaSemana(hoje)]}, ${d} de ${MESES_LONGOS[m - 1]} · aqui está o resumo da sua operação`}
         actions={
           <>
             <LinkButton href="/calendario" variant="secondary">
               <CalendarDays size={16} /> Calendário
             </LinkButton>
-            <LinkButton href="/conteudos/novo">
-              <Plus size={16} /> Novo conteúdo
-            </LinkButton>
+            {podeCriar && (
+              <LinkButton href="/conteudos/novo">
+                <Plus size={16} /> Novo conteúdo
+              </LinkButton>
+            )}
           </>
         }
       />
 
+      {clientes.length === 0 && pode(ctx.papel, "cliente", "create") && (
+        <Card className="mb-6 p-6">
+          <h2 className="font-semibold">Comece por aqui</h2>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Cadastre o primeiro cliente, com o briefing.</li>
+            <li>Crie os conteúdos dele e organize no calendário.</li>
+            <li>Gere o link de aprovação e mande para o cliente.</li>
+          </ol>
+          <LinkButton href="/clientes/novo" className="mt-4">
+            <Plus size={16} /> Cadastrar cliente
+          </LinkButton>
+        </Card>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Clientes ativos" valor={ativos} detalhe={`${pausados} pausado · 0 inativos`} icon={<Users size={18} />} tom="brand" />
-        <StatCard label="Conteúdos do mês" valor={doMes.length} detalhe={`${publicados} publicados · ${emProducao} em produção`} icon={<Layers size={18} />} />
+        <StatCard
+          label="Clientes ativos"
+          valor={ativos.length}
+          detalhe={`${plural(pausados, "pausado", "pausados")} · ${plural(clientes.length - ativos.length - pausados, "inativo", "inativos")}`}
+          icon={<Users size={18} />}
+          tom="brand"
+        />
+        <StatCard
+          label="Conteúdos do mês"
+          valor={doMes.length}
+          detalhe={`${plural(publicados, "publicado", "publicados")} · ${emProducao} em produção`}
+          icon={<Layers size={18} />}
+        />
         <StatCard
           label="Aguardando aprovação"
           valor={aguardando.length}
@@ -58,9 +99,9 @@ export default function DashboardPage() {
           tom="amber"
         />
         <StatCard
-          label="Faturamento de dezembro"
-          valor={brl(recebido + pendente)}
-          detalhe={`${brl(recebido)} recebido · ${brl(pendente)} a receber`}
+          label="Mensalidades ativas"
+          valor={brlCentavos(mensalidades)}
+          detalhe="Soma dos contratos dos clientes ativos"
           icon={<Wallet size={18} />}
           tom="emerald"
         />
@@ -68,12 +109,13 @@ export default function DashboardPage() {
 
       {atrasados.length > 0 && (
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
-          <AlertTriangle size={18} />
+          <AlertTriangle size={18} className="shrink-0" />
           <span>
-            <strong>{atrasados.length} publicação atrasada:</strong>{" "}
-            {atrasados.map((a) => `${a.titulo} (${getCliente(a.clienteId)?.empresa})`).join(", ")}
+            <strong>{plural(atrasados.length, "conteúdo passou da data", "conteúdos passaram da data")}:</strong>{" "}
+            {atrasados.slice(0, 3).map((a) => `${a.titulo} (${a.clienteNome})`).join(", ")}
+            {atrasados.length > 3 && ` e mais ${atrasados.length - 3}`}
           </span>
-          <Link href="/aprovacoes" className="ml-auto font-medium underline">
+          <Link href="/conteudos" className="ml-auto font-medium underline">
             Ver
           </Link>
         </div>
@@ -81,85 +123,74 @@ export default function DashboardPage() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="Próximas publicações" sub="Ordenadas por data e horário" action={<Link href="/calendario" className="text-xs font-medium text-brand-600 dark:text-brand-300">Ver calendário</Link>} />
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {proximas.map((c) => {
-              const cli = getCliente(c.clienteId)!;
-              return (
+          <CardHeader
+            title="Próximas publicações"
+            sub="Ordenadas por data e horário"
+            action={<Link href="/calendario" className="text-xs font-medium text-brand-600 dark:text-brand-300">Ver calendário</Link>}
+          />
+          {proximas.length === 0 ? (
+            <Empty>Nenhum conteúdo com data marcada daqui para a frente.</Empty>
+          ) : (
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {proximas.map((c) => {
+                const [dia, nomeMes] = dataCurta(c.data!).split(" ");
+                const s = infoStatus(c.status);
+                return (
+                  <li key={c.id}>
+                    <Link href={`/conteudos/${c.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                      <div className="w-14 text-center">
+                        <p className="text-xs uppercase text-zinc-400">{nomeMes}</p>
+                        <p className="text-lg font-semibold leading-none">{dia}</p>
+                      </div>
+                      <ClienteLogo nome={c.clienteNome} cor={c.clienteCor} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{c.titulo}</p>
+                        <p className="text-xs text-zinc-500">
+                          {[c.clienteNome, c.formato, NOME_CANAL[c.canal] ?? c.canal, c.hora].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      <Badge cor={s.cor}>{s.label}</Badge>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader title="Pedidos de alteração" sub="O cliente respondeu e espera ajuste" />
+          {alteracoes.length === 0 ? (
+            <Empty>Nenhuma alteração pendente.</Empty>
+          ) : (
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {alteracoes.slice(0, 6).map((c) => (
                 <li key={c.id}>
-                  <Link href={`/conteudos/${c.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                    <div className="w-14 text-center">
-                      <p className="text-xs uppercase text-zinc-400">{dataCurta(c.data).split(" ")[1]}</p>
-                      <p className="text-lg font-semibold leading-none">{dataCurta(c.data).split(" ")[0]}</p>
+                  <Link href={`/conteudos/${c.id}`} className="flex items-start gap-3 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                    <MessageSquareWarning size={18} className="mt-0.5 shrink-0 text-rose-500" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">{c.titulo}</p>
+                      <p className="mt-0.5 text-xs text-zinc-500">{c.clienteNome}</p>
                     </div>
-                    <ClienteLogo nome={cli.empresa} cor={cli.cor} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{c.titulo}</p>
-                      <p className="text-xs text-zinc-500">
-                        {cli.empresa} · {c.formato} · {CANAL_LABEL[c.canal]} · {c.hora}
-                      </p>
-                    </div>
-                    <StatusBadge status={c.status} />
                   </Link>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
         </Card>
 
-        <Card>
-          <CardHeader title="Tarefas e prazos" sub="Vencidas e próximas 48h" action={<Link href="/tarefas" className="text-xs font-medium text-brand-600 dark:text-brand-300">Todas</Link>} />
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {tarefasHoje.map((t) => {
-              const u = getUsuario(t.responsavelId)!;
-              const d = diffDias(t.prazo, HOJE);
-              return (
-                <li key={t.id} className="flex items-start gap-3 px-5 py-3">
-                  <Avatar iniciais={u.iniciais} cor={u.cor} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm">{t.titulo}</p>
-                    <p className="mt-0.5 text-xs text-zinc-500">{getCliente(t.clienteId)?.empresa ?? "Interno"}</p>
-                  </div>
-                  <Badge cor={d < 0 ? "rose" : d === 0 ? "amber" : "zinc"}>
-                    {d < 0 ? "Atrasada" : d === 0 ? "Hoje" : d === 1 ? "Amanhã" : dataCurta(t.prazo)}
-                  </Badge>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-
-        <Card className="xl:col-span-2">
-          <CardHeader title="Faturamento mensal" sub="Últimos 6 meses" />
-          <div className="p-5">
-            <BarChart dados={faturamentoMensal.map((f) => ({ label: f.mes, valor: f.valor }))} formato={brl} />
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader title="Produtividade da equipe" sub="Conteúdos entregues em dezembro" />
-          <ul className="space-y-4 p-5">
-            {["u2", "u3", "u4"].map((id, i) => {
-              const u = getUsuario(id)!;
-              const total = conteudos.filter((c) => c.responsavelId === id).length || 3;
-              const feitos = [6, 5, 3][i];
-              return (
-                <li key={id} className="flex items-center gap-3">
-                  <Avatar iniciais={u.iniciais} cor={u.cor} size="sm" />
-                  <div className="flex-1">
-                    <div className="flex justify-between text-sm">
-                      <span>{u.nome}</span>
-                      <span className="tabular-nums text-zinc-500">
-                        {feitos}/{total + feitos}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
-                      <div className={`h-full rounded-full ${u.cor}`} style={{ width: `${(feitos / (total + feitos)) * 100}%` }} />
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
+        <Card className="xl:col-span-3">
+          <CardHeader title="Conteúdos por etapa" sub="Todos os clientes" action={<Link href="/conteudos" className="text-xs font-medium text-brand-600 dark:text-brand-300">Abrir produção</Link>} />
+          <ul className="grid gap-x-10 gap-y-3 p-5 md:grid-cols-2">
+            {etapas.map((e) => (
+              <li key={e.id} className="flex items-center gap-3 text-sm">
+                <span className="w-44 shrink-0 text-zinc-600 dark:text-zinc-400">{e.label}</span>
+                <div className="h-2 flex-1 rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <div className="h-full rounded-full bg-vinho dark:bg-brand-400" style={{ width: `${(e.total / maior) * 100}%` }} />
+                </div>
+                <span className="w-6 text-right tabular-nums">{e.total}</span>
+              </li>
+            ))}
           </ul>
         </Card>
       </div>

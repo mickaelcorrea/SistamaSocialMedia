@@ -6,11 +6,10 @@ import { useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, CalendarDays, Layers, CheckCircle2, Sparkles, BarChart3,
   ListTodo, FolderOpen, Wallet, FileText, FileSignature, Settings, Search, Bell,
-  Moon, Sun, Menu, X, LogOut, ShieldCheck, UserPlus,
+  Moon, Sun, Menu, X, LogOut, UserPlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./ui";
-import { organizacao } from "@/lib/mock";
 import { authClient } from "@/lib/auth-client";
 import { PAPEL_LABEL, type Papel } from "@/lib/permissions";
 
@@ -28,16 +27,22 @@ const NAV = [
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/conteudos", label: "Conteúdos", icon: Layers },
   { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" as const },
-  { href: "/ia", label: "IA", icon: Sparkles },
-  { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
+  { href: "/equipe", label: "Equipe", icon: UserPlus },
+];
+
+// Telas que ainda não usam o banco: aparecem separadas no menu, com aviso de dados de exemplo
+const EM_BREVE = [
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/biblioteca", label: "Biblioteca", icon: FolderOpen },
+  { href: "/ia", label: "IA", icon: Sparkles },
+  { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/propostas", label: "Propostas", icon: FileText },
   { href: "/contratos", label: "Contratos", icon: FileSignature },
-  { href: "/equipe", label: "Equipe", icon: UserPlus },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
+
+const dentroDe = (path: string, href: string) => path === href || path.startsWith(href + "/");
 
 export function Logo({ className }: { className?: string }) {
   // Cor do texto herdada: creme no menu vinho, escura nas páginas claras
@@ -72,32 +77,36 @@ export function ThemeToggle() {
   );
 }
 
+type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando" };
+
 function Nav({ onNavigate, aguardando }: { onNavigate?: () => void; aguardando: number }) {
   const path = usePathname();
+  const item = ({ href, label, icon: Icon, badge }: ItemNav, apagado = false) => (
+    <Link
+      key={href}
+      href={href}
+      onClick={onNavigate}
+      className={cn(
+        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
+        dentroDe(path, href)
+          ? "bg-brand-50 font-medium text-vinho dark:bg-brand-900/40 dark:text-brand-200"
+          : apagado
+            ? "text-zinc-500 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:bg-zinc-800"
+            : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800",
+      )}
+    >
+      <Icon size={18} />
+      <span className="flex-1">{label}</span>
+      {badge && aguardando > 0 ? (
+        <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{aguardando}</span>
+      ) : null}
+    </Link>
+  );
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-      {NAV.map(({ href, label, icon: Icon, badge }) => {
-        const ativo = path === href || path.startsWith(href + "/");
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
-              ativo
-                ? "bg-brand-50 font-medium text-vinho dark:bg-brand-900/40 dark:text-brand-200"
-                : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800",
-            )}
-          >
-            <Icon size={18} />
-            <span className="flex-1">{label}</span>
-            {badge && aguardando > 0 ? (
-              <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{aguardando}</span>
-            ) : null}
-          </Link>
-        );
-      })}
+      {NAV.map((n) => item(n))}
+      <p className="px-3 pb-1 pt-5 text-[11px] uppercase tracking-wide text-zinc-400">Em breve (prévia)</p>
+      {EM_BREVE.map((n) => item(n, true))}
     </nav>
   );
 }
@@ -114,36 +123,20 @@ function SidebarConteudo({ onNavigate, orgNome, totalClientes, aguardando }: { o
       </div>
       <Nav onNavigate={onNavigate} aguardando={aguardando} />
       <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-        <Link
-          href="/admin"
-          className="mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-        >
-          <ShieldCheck size={16} /> Painel do superadmin (demo)
-        </Link>
-        <div className="rounded-lg bg-gradient-to-br from-brand-50 to-areia/60 p-3 dark:from-brand-900/30 dark:to-zinc-900">
-          <p className="text-xs font-medium">Plano {organizacao.plano}</p>
-          <p className="mt-0.5 text-[11px] text-zinc-500">
-            {totalClientes}/{organizacao.limites.clientes} clientes ·{" "}
-            {organizacao.uso.creditosIA}/{organizacao.limites.creditosIA} créditos IA
-          </p>
-          <Link href="/configuracoes" className="mt-2 inline-block text-xs font-medium text-vinho dark:text-brand-300">
-            Fazer upgrade →
-          </Link>
-        </div>
+        <p className="px-3 py-1 text-xs text-zinc-500">
+          {totalClientes} {totalClientes === 1 ? "cliente cadastrado" : "clientes cadastrados"}
+        </p>
       </div>
     </>
   );
 }
 
-// Telas que já usam o banco de verdade. As outras ainda mostram dados de exemplo.
-const TELAS_REAIS = ["/clientes", "/equipe", "/calendario", "/conteudos", "/aprovacoes"];
-
 function AvisoDemo() {
   const path = usePathname();
-  if (TELAS_REAIS.some((t) => path === t || path.startsWith(t + "/"))) return null;
+  if (!EM_BREVE.some((t) => dentroDe(path, t.href))) return null;
   return (
     <p className="mb-4 rounded-lg border border-dashed border-taupe bg-areia/30 px-4 py-2 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
-      Esta tela ainda mostra <strong>dados de exemplo</strong>. Clientes, Equipe, Calendário, Conteúdos e Aprovações já funcionam com dados reais.
+      <strong>Prévia:</strong> esta tela mostra como vai ficar, com <strong>dados de exemplo</strong>. Nada do que você fizer aqui é salvo.
     </p>
   );
 }
@@ -179,21 +172,20 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
           <button className="rounded-lg p-2 lg:hidden" onClick={() => setAberto(true)} aria-label="Abrir menu">
             <Menu size={20} />
           </button>
-          <div className="relative hidden max-w-md flex-1 sm:block">
+          <form action="/clientes" className="relative hidden max-w-md flex-1 sm:block">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
-              placeholder="Buscar clientes, conteúdos, tarefas…"
-              className="h-9 w-full rounded-lg border border-zinc-200 bg-[#fffdfa] pl-9 pr-14 text-sm outline-none focus:border-brand-400 dark:border-zinc-800 dark:bg-zinc-900"
+              name="busca"
+              aria-label="Buscar clientes"
+              placeholder="Buscar clientes…"
+              className="h-9 w-full rounded-lg border border-zinc-200 bg-[#fffdfa] pl-9 pr-4 text-sm outline-none focus:border-brand-400 dark:border-zinc-800 dark:bg-zinc-900"
             />
-            <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-zinc-200 px-1.5 text-[10px] text-zinc-400 dark:border-zinc-700">
-              Ctrl K
-            </kbd>
-          </div>
+          </form>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             <Link href="/aprovacoes" className="relative rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Notificações">
               <Bell size={18} />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500" />
+              {usuario.aguardando > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500" />}
             </Link>
             <div className="ml-2 flex items-center gap-2">
               <Avatar iniciais={iniciais(usuario.nome)} cor="bg-vinho" />

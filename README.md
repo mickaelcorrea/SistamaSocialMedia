@@ -14,7 +14,8 @@ Sistema para profissionais e agências de Social Media: clientes, calendário ed
 | Conteúdos (kanban, editor, checklist, comentários internos, versões) | **Funcionando** com banco |
 | Calendário (mês, semana, lista, filtros, arrastar para reagendar) | **Funcionando** com banco |
 | Aprovações (links seguros, página pública do cliente, histórico) | **Funcionando** com banco |
-| Demais telas (dashboard, IA, relatórios, tarefas, biblioteca, financeiro...) | Protótipo com dados de exemplo |
+| Dashboard | **Funcionando** com banco |
+| Demais telas (IA, relatórios, tarefas, biblioteca, financeiro...) | Protótipo com dados de exemplo |
 
 O protótipo navegável original fica em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`. Para republicá-lo: aba Actions → "Publicar protótipo no GitHub Pages" → Run workflow. Em Settings → Pages, a origem precisa estar como **GitHub Actions**.
 
@@ -53,6 +54,13 @@ Para ver o isolamento entre agências, entre com **rafael@agenciamare.com.br** /
 O `db:seed` também cria conteúdos de exemplo e imprime um link de aprovação do Café Aurora (`/aprovar/...`) para você testar como cliente.
 
 Enquanto não há um serviço de e-mail configurado, os e-mails (convite, redefinir senha) aparecem no terminal do `npm run dev`. Na tela **Equipe**, o link do convite também aparece para copiar.
+
+## Publicação (Vercel + Neon)
+
+- `PUBLICAR.bat` roda os testes e publica com `vercel deploy --prod`. O build (`scripts/vercel-build.mjs`) aplica as migrations no banco de produção antes de compilar.
+- Variáveis na Vercel (ambiente Production): `DATABASE_URL` (Neon, URL com pooler) e `BETTER_AUTH_SECRET`. `BETTER_AUTH_URL` só com domínio próprio.
+- E-mails (Resend): defina `RESEND_API_KEY` e `EMAIL_REMETENTE`. Sem eles, convites funcionam pelo link copiado na tela Equipe e a recuperação de senha fica desligada.
+- O banco de desenvolvimento (`pauta_dev`) e o de testes (`pauta_test`) são separados do de produção. Nunca rode `db:seed` em produção: ele cria contas com senha conhecida.
 
 ## Comandos
 
@@ -96,7 +104,7 @@ Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar da
 ## Próximas etapas
 
 1. Biblioteca de arquivos no Cloudflare R2 (mídia nos conteúdos e na aprovação) e tarefas.
-2. Dashboard com números reais e notificações.
+2. Notificações.
 3. Assinaturas e pagamentos (Asaas ou Mercado Pago) e limites por plano.
 4. IA, relatórios e integrações com redes sociais.
-5. Serviço de e-mail (Resend ou similar) e publicação na Vercel + Neon.
+5. Ligar o serviço de e-mail (Resend) e domínio próprio.

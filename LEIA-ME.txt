@@ -1,0 +1,22 @@
+PAUTA - Sistema de gestao para Social Media (pasta oficial)
+===========================================================
+
+NO DIA A DIA
+  PUBLICAR.bat ........ testa e coloca no ar a versao desta pasta.
+
+FERRAMENTAS
+  Testar no computador ... sobe uma copia LOCAL em http://localhost:3000
+                           (banco de teste, nada vai para o ar).
+                           Entre com mariana@studiolumen.com.br / demonstracao
+
+O SISTEMA (nao precisa mexer)
+  src\       telas e regras do sistema
+  drizzle\   tabelas do banco
+  tests\     testes automaticos de seguranca entre agencias
+
+SENHAS (nunca enviar para ninguem; nao vao para o GitHub)
+  .env.local ........... banco de teste
+  .env.producao.local .. banco de verdade
+
+ONDE CADA COISA FICA
+  Codigo: GitHub   |   Sistema no ar: Vercel   |   Banco: Neon (Sao Paulo)

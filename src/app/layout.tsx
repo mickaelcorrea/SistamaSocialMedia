@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Pauta — Gestão para Social Media",
-  description: "Protótipo do SaaS de gestão para profissionais e agências de Social Media",
+  description: "Gestão para profissionais e agências de Social Media",
 };
 
 // Aplica o tema salvo antes da primeira pintura, para não piscar

@@ -43,7 +43,7 @@ export default function Home() {
         </p>
         <div className="mt-8 flex justify-center gap-3">
           <LinkButton href="/cadastro" className="h-11 px-6">Começar 14 dias grátis</LinkButton>
-          <LinkButton href="/dashboard" variant="secondary" className="h-11 px-6">Ver demonstração</LinkButton>
+          <LinkButton href="/login" variant="secondary" className="h-11 px-6">Já tenho conta</LinkButton>
         </div>
         <div className="mx-auto -mb-36 mt-14 max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-2 shadow-2xl shadow-black/30">
           <div className="grid grid-cols-7 gap-1 rounded-xl bg-[#fffdfa] p-3 text-left dark:bg-zinc-950">
@@ -97,7 +97,7 @@ export default function Home() {
       </section>
 
       <footer className="border-t border-zinc-100 py-8 text-center text-xs text-zinc-400 dark:border-zinc-900">
-        Pauta (nome provisório) · protótipo de navegação, sem backend
+        Pauta · versão de teste
       </footer>
     </div>
   );
