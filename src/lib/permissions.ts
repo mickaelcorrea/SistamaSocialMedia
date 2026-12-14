@@ -13,6 +13,7 @@ export const statements = {
   arquivo: ["read", "create", "delete"],
   // Só proprietário e administrador
   financeiro: ["read", "create", "update", "delete"],
+  proposta: ["read", "create", "update", "delete"],
 } as const;
 
 const TUDO = {
@@ -23,6 +24,7 @@ const TUDO = {
   arquivo: ["read", "create", "delete"],
   // Só proprietário e administrador
   financeiro: ["read", "create", "update", "delete"],
+  proposta: ["read", "create", "update", "delete"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -53,6 +55,7 @@ export const atendimento = ac.newRole({
   link: ["create", "revoke"],
   tarefa: ["read", "create", "update", "delete"],
   arquivo: ["read", "create", "delete"],
+  proposta: ["read", "create", "update"],
 });
 
 export const roles = { owner, admin, editor, designer, atendimento };

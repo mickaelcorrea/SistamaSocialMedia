@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, uniqueIndex, integer, jsonb, pgTable, text, timestamp, uuid, date } from "drizzle-orm/pg-core";
+import { STATUS_PROPOSTA, type ItemProposta } from "../lib/proposta";
 import { organization, user } from "./auth-schema";
 
 // Tabelas de login, organizações, membros e convites (formato do Better Auth)
@@ -274,6 +275,64 @@ export const lancamentos = pgTable(
     uniqueIndex("lancamentos_mensalidade_idx").on(t.clienteId, t.mensalidadeMes),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Propostas comerciais
+// ---------------------------------------------------------------------------
+
+// Catálogo de serviços da agência: atalhos para montar a proposta
+export const servicos = pgTable(
+  "servicos",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    nome: text().notNull(),
+    precoCentavos: integer().notNull().default(0),
+    mensal: boolean().notNull().default(true),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("servicos_org_idx").on(t.organizationId)],
+);
+
+export const propostas = pgTable(
+  "propostas",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    // Vazio enquanto a empresa ainda não é cliente
+    clienteId: uuid().references(() => clientes.id, { onDelete: "set null" }),
+    empresa: text().notNull(),
+    contato: text().notNull().default(""),
+    whatsapp: text().notNull().default(""),
+    titulo: text().notNull(),
+    descricao: text().notNull().default(""),
+    condicoes: text().notNull().default(""),
+    itens: jsonb().$type<ItemProposta[]>().notNull(),
+    validade: date({ mode: "string" }).notNull(),
+    status: text({ enum: STATUS_PROPOSTA }).notNull().default("rascunho"),
+    enviadaEm: timestamp({ withTimezone: true }),
+    respondidaEm: timestamp({ withTimezone: true }),
+    // Vazio quando a resposta foi registrada pela equipe
+    respostaNome: text().notNull().default(""),
+    respostaComentario: text().notNull().default(""),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [index("propostas_org_idx").on(t.organizationId, t.createdAt), index("propostas_cliente_idx").on(t.clienteId)],
+);
+
+/*
+  Links públicos de documentos (um por documento). Como em links_aprovacao, não tem RLS:
+  a página pública descobre a organização pelo token. O documento em si continua protegido.
+*/
+export const linksDocumento = pgTable("links_documento", {
+  token: text().primaryKey(),
+  organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+  tipo: text({ enum: ["proposta", "contrato"] }).notNull(),
+  alvoId: uuid().notNull().unique(),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
 
 export type Conteudo = typeof conteudos.$inferSelect;
 export type Decisao = typeof decisoes.$inferSelect;

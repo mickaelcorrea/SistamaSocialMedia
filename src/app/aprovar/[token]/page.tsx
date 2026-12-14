@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PaginaAprovacao } from "@/components/conteudos/pagina-aprovacao";
 import { paginaDoCliente } from "@/server/conteudos";
@@ -18,6 +19,8 @@ export default function AprovarPage({ params }: PageProps<"/aprovar/[token]">) {
 }
 
 async function Conteudo({ params }: { params: Promise<{ token: string }> }) {
+  // Cada visita consulta o banco: nada aqui pode ser preparado antes
+  await connection();
   const { token } = await params;
   const dados = await paginaDoCliente(token);
 

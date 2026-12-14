@@ -7,22 +7,33 @@ import { Button, Textarea } from "@/components/ui";
 import { abrirEnvioAction, enviarAction } from "@/app/(app)/conteudos/actions";
 import { enderecoWhats, mensagemDeAprovacao, numeroWhats, type DadosEnvio } from "@/lib/whatsapp";
 
-/** Mensagem pronta, que a pessoa edita aqui ou no próprio WhatsApp antes de mandar */
 export function JanelaWhats({ dados, aoFechar }: { dados: DadosEnvio; aoFechar: () => void }) {
-  const [texto, setTexto] = useState(() => mensagemDeAprovacao(dados, `${window.location.origin}/aprovar/${dados.token}`));
+  return (
+    <JanelaMensagem
+      titulo={`Enviar para ${dados.cliente}`}
+      telefone={dados.telefone}
+      mensagem={() => mensagemDeAprovacao(dados, `${window.location.origin}/aprovar/${dados.token}`)}
+      aoFechar={aoFechar}
+    />
+  );
+}
+
+/** Mensagem pronta, que a pessoa edita aqui ou no próprio WhatsApp antes de mandar */
+export function JanelaMensagem({ titulo, telefone, mensagem, aoFechar }: { titulo: string; telefone: string; mensagem: () => string; aoFechar: () => void }) {
+  const [texto, setTexto] = useState(mensagem);
   const [copiado, setCopiado] = useState(false);
-  const temNumero = !!numeroWhats(dados.telefone);
+  const temNumero = !!numeroWhats(telefone);
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onKeyDown={(e) => e.key === "Escape" && aoFechar()}>
       <div role="dialog" aria-modal="true" aria-label="Enviar pelo WhatsApp" className="w-full max-w-md rounded-2xl bg-[#fffdfa] p-5 text-zinc-800 shadow-xl dark:bg-zinc-900 dark:text-zinc-100">
         <div className="flex items-start gap-3">
           <div className="flex-1">
-            <h2 className="font-semibold">Enviar para {dados.cliente}</h2>
+            <h2 className="font-semibold">{titulo}</h2>
             <p className="mt-0.5 text-xs text-zinc-500">
               {temNumero
-                ? `Vai abrir a conversa com ${dados.telefone}. Nada é enviado até você confirmar no WhatsApp.`
-                : "Este cliente está sem WhatsApp válido no cadastro, então você escolhe o contato no WhatsApp."}
+                ? `Vai abrir a conversa com ${telefone}. Nada é enviado até você confirmar no WhatsApp.`
+                : "Não há um WhatsApp válido cadastrado, então você escolhe o contato no WhatsApp."}
             </p>
           </div>
           <button type="button" onClick={aoFechar} aria-label="Fechar" className="p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
@@ -32,7 +43,7 @@ export function JanelaWhats({ dados, aoFechar }: { dados: DadosEnvio; aoFechar: 
         <Textarea autoFocus rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Mensagem" className="mt-4" />
         <div className="mt-3 flex flex-wrap gap-2">
           <a
-            href={enderecoWhats(dados.telefone, texto)}
+            href={enderecoWhats(telefone, texto)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700"

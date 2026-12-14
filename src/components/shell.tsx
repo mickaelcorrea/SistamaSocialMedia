@@ -29,6 +29,7 @@ const NAV: ItemNav[] = [
   { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/biblioteca", label: "Arquivos", icon: FolderOpen },
+  { href: "/propostas", label: "Propostas", icon: FileText, recurso: "proposta" },
   { href: "/financeiro", label: "Financeiro", icon: Wallet, recurso: "financeiro" },
   { href: "/equipe", label: "Equipe", icon: UserPlus },
 ];
@@ -37,7 +38,6 @@ const NAV: ItemNav[] = [
 const EM_BREVE = [
   { href: "/ia", label: "IA", icon: Sparkles },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
-  { href: "/propostas", label: "Propostas", icon: FileText },
   { href: "/contratos", label: "Contratos", icon: FileSignature },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
@@ -77,7 +77,7 @@ export function ThemeToggle() {
   );
 }
 
-type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" };
+type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" | "proposta" };
 
 function Nav({ onNavigate, aguardando, papel }: { onNavigate?: () => void; aguardando: number; papel: string }) {
   const path = usePathname();
@@ -151,7 +151,7 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
   }
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-[#fffdfa] lg:flex dark:border-zinc-800 dark:bg-zinc-900">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-[#fffdfa] lg:flex print:hidden dark:border-zinc-800 dark:bg-zinc-900">
         <SidebarConteudo papel={usuario.papel} orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} />
       </aside>
 
@@ -168,7 +168,7 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-zinc-200/70 bg-creme/85 px-4 backdrop-blur lg:px-8 dark:border-zinc-800 dark:bg-zinc-950/80">
+        <header className="print:hidden sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-zinc-200/70 bg-creme/85 px-4 backdrop-blur lg:px-8 dark:border-zinc-800 dark:bg-zinc-950/80">
           <button className="rounded-lg p-2 lg:hidden" onClick={() => setAberto(true)} aria-label="Abrir menu">
             <Menu size={20} />
           </button>

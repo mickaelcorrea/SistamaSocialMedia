@@ -90,3 +90,9 @@ body {
   background: var(--color-creme);
   color: var(--color-vinho-escuro);
 }
+
+/* PDF das propostas: folha branca, mesmo com o tema escuro ligado */
+@media print {
+  html, body { background: #fff !important; }
+  @page { margin: 16mm; }
+}
