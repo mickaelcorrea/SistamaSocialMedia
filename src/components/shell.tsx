@@ -30,6 +30,7 @@ const NAV: ItemNav[] = [
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/biblioteca", label: "Arquivos", icon: FolderOpen },
   { href: "/propostas", label: "Propostas", icon: FileText, recurso: "proposta" },
+  { href: "/contratos", label: "Contratos", icon: FileSignature, recurso: "contrato" },
   { href: "/financeiro", label: "Financeiro", icon: Wallet, recurso: "financeiro" },
   { href: "/equipe", label: "Equipe", icon: UserPlus },
 ];
@@ -38,7 +39,6 @@ const NAV: ItemNav[] = [
 const EM_BREVE = [
   { href: "/ia", label: "IA", icon: Sparkles },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
-  { href: "/contratos", label: "Contratos", icon: FileSignature },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
@@ -77,7 +77,7 @@ export function ThemeToggle() {
   );
 }
 
-type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" | "proposta" };
+type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" | "proposta" | "contrato" };
 
 function Nav({ onNavigate, aguardando, papel }: { onNavigate?: () => void; aguardando: number; papel: string }) {
   const path = usePathname();

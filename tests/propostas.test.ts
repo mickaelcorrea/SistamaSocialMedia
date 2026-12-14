@@ -59,7 +59,7 @@ it("envia, o cliente aceita pelo link e vira cadastro", async () => {
   expect(await obterProposta(A, p.id)).toMatchObject({ status: "aprovada", respostaNome: "Ana", respostaComentario: "Fechado!" });
 
   const cid = (await virarCliente(A, p.id))!;
-  expect(await obterCliente(A, cid)).toMatchObject({ empresa: "Padaria Trigo Bom", responsavel: "Ana Souza", valorMensalCentavos: 150050, servicos: ["12 posts", "2x Fotos"] });
+  expect(await obterCliente(A, cid)).toMatchObject({ empresa: "Padaria Trigo Bom", responsavel: "Ana Souza", valorMensalCentavos: 150050, servicos: ["12 posts"] });
   expect(await virarCliente(A, p.id)).toBe(cid);
 });
 

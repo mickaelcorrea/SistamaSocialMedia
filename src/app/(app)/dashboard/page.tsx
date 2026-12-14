@@ -4,6 +4,8 @@ import { Card, CardHeader, PageHeader, StatCard, ClienteLogo, LinkButton, Badge,
 import { obterContexto } from "@/server/contexto";
 import { listarClientes } from "@/server/clientes";
 import { listarConteudos } from "@/server/conteudos";
+import { contratosVencendo } from "@/server/contratos";
+import { diasParaAvisar, textoDoPrazo } from "@/lib/contrato";
 import { pode } from "@/lib/permissions";
 import { STATUS_INFO, NOME_CANAL, hojeSP, infoStatus } from "@/lib/conteudo-ui";
 import { brlCentavos, dataCurta, parseData, diaDaSemana, MESES_LONGOS } from "@/lib/utils";
@@ -21,7 +23,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 export default async function DashboardPage() {
   const ctx = await obterContexto();
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
-  const [clientes, conteudos] = await Promise.all([listarClientes(ator), listarConteudos(ator)]);
+  const [clientes, conteudos, vencendo] = await Promise.all([listarClientes(ator), listarConteudos(ator), contratosVencendo(ator)]);
 
   const hoje = hojeSP();
   const { m, d } = parseData(hoje);
@@ -116,6 +118,20 @@ export default async function DashboardPage() {
             {atrasados.length > 3 && ` e mais ${atrasados.length - 3}`}
           </span>
           <Link href="/conteudos" className="ml-auto font-medium underline">
+            Ver
+          </Link>
+        </div>
+      )}
+
+      {vencendo.length > 0 && (
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+          <AlertTriangle size={18} className="shrink-0" />
+          <span>
+            <strong>{plural(vencendo.length, "contrato para renovar", "contratos para renovar")}:</strong>{" "}
+            {vencendo.slice(0, 3).map((c) => `${c.empresa} (${textoDoPrazo(diasParaAvisar(c, hoje) ?? 0).toLowerCase()})`).join(", ")}
+            {vencendo.length > 3 && ` e mais ${vencendo.length - 3}`}
+          </span>
+          <Link href="/contratos" className="ml-auto font-medium underline">
             Ver
           </Link>
         </div>

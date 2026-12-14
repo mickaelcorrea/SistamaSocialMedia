@@ -85,6 +85,20 @@
       "when": 1797276334868,
       "tag": "0011_rls_propostas",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797276852009,
+      "tag": "0012_contratos",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797276855236,
+      "tag": "0013_rls_contratos",
+      "breakpoints": true
     }
   ]
 }

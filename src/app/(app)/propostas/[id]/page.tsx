@@ -50,6 +50,7 @@ export default async function PropostaPage({ params }: PageProps<"/propostas/[id
           <p>{p.status === "aprovada" ? "Aprovada" : "Recusada"} {p.respostaNome ? `por ${p.respostaNome}, pelo link,` : "(registrado pela equipe)"} em {quando(p.respondidaEm)}.</p>
           {p.respostaComentario && <p className="mt-1 whitespace-pre-line break-words">“{p.respostaComentario}”</p>}
           {p.clienteId && p.status === "aprovada" && <Link href={`/clientes/${p.clienteId}`} className="mt-1 block font-medium underline">Ver o cliente</Link>}
+          {p.clienteId && p.status === "aprovada" && pode(ctx.papel, "contrato", "create") && <Link href={`/contratos/novo?cliente=${p.clienteId}`} className="mt-1 block font-medium underline">Fazer o contrato</Link>}
         </div>
       )}
       {editando ? (

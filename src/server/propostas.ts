@@ -139,7 +139,8 @@ export async function virarCliente(ator: Ator, id: string) {
   if (p.clienteId) return p.clienteId;
   const c = await criarCliente(ator, {
     empresa: p.empresa, responsavel: p.contato, whatsapp: p.whatsapp, inicio: hojeSP(),
-    valorMensal: totais(p.itens).mensal / 100, servicos: p.itens.map((i) => (i.qtd > 1 ? `${i.qtd}x ${i.nome}` : i.nome).slice(0, 80)).slice(0, 30),
+    valorMensal: totais(p.itens).mensal / 100, // Só o que é mensal: serviço pago uma vez não faz parte da mensalidade
+    servicos: p.itens.filter((i) => i.mensal).map((i) => (i.qtd > 1 ? `${i.qtd}x ${i.nome}` : i.nome).slice(0, 80)).slice(0, 30),
   });
   await comOrganizacao(ator.organizationId, (tx) => tx.update(propostas).set({ clienteId: c.id }).where(eq(propostas.id, id)));
   return c.id;

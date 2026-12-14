@@ -18,10 +18,11 @@ function Icone({ tipo }: { tipo: string }) {
 }
 
 /** Tela Arquivos, ou a versão da página do cliente (com clienteFixo) */
-export function Biblioteca({ arquivos, clientes, clienteFixo, podeEnviar, podeExcluir, ligado }: {
+export function Biblioteca({ arquivos, clientes, clienteFixo, pastaFixa, podeEnviar, podeExcluir, ligado }: {
   arquivos: ArquivoVista[];
   clientes: { id: string; nome: string }[];
   clienteFixo?: string;
+  pastaFixa?: Pasta;
   podeEnviar: boolean;
   podeExcluir: boolean;
   ligado: boolean;
@@ -61,7 +62,7 @@ export function Biblioteca({ arquivos, clientes, clienteFixo, podeEnviar, podeEx
       }
       const r = await registrarArquivosAction(
         clienteId,
-        p.valor.map((e, i) => ({ chave: e.chave, nome: lista[i].name, pasta: pastaEnvio || pastaSugerida(lista[i].name) })),
+        p.valor.map((e, i) => ({ chave: e.chave, nome: lista[i].name, pasta: pastaFixa || pastaEnvio || pastaSugerida(lista[i].name) })),
       );
       setMsg(r.erro ? r : { aviso: lista.length > 1 ? "Arquivos enviados." : "Arquivo enviado." });
     } catch {
@@ -82,10 +83,12 @@ export function Biblioteca({ arquivos, clientes, clienteFixo, podeEnviar, podeEx
                 {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </Select>
             )}
-            <Select aria-label="Pasta" value={pastaEnvio} onChange={(e) => setPastaEnvio(e.target.value as Pasta | "")} className="w-full sm:w-auto">
-              <option value="">Pasta automática</option>
-              {PASTAS.map((p) => <option key={p}>{p}</option>)}
-            </Select>
+            {!pastaFixa && (
+              <Select aria-label="Pasta" value={pastaEnvio} onChange={(e) => setPastaEnvio(e.target.value as Pasta | "")} className="w-full sm:w-auto">
+                <option value="">Pasta automática</option>
+                {PASTAS.map((p) => <option key={p}>{p}</option>)}
+              </Select>
+            )}
             <Button type="button" disabled={!clienteId || andamento !== null} onClick={() => campo.current?.click()} className="w-full sm:w-auto">
               <Upload size={16} /> {andamento === null ? "Enviar arquivos" : `Enviando ${andamento}%`}
             </Button>

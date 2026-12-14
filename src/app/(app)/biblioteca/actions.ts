@@ -25,6 +25,7 @@ async function rodar<T>(fn: (a: Ator) => Promise<T>): Promise<{ erro: string; va
 function revalidar() {
   revalidatePath("/biblioteca");
   revalidatePath("/clientes/[id]", "page");
+  revalidatePath("/contratos/[id]", "page");
 }
 
 export async function prepararArquivosAction(clienteId: string, lista: { nome: string; tamanho: number }[]) {
