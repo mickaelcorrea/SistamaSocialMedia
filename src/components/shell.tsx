@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Avatar } from "./ui";
 import { authClient } from "@/lib/auth-client";
-import { PAPEL_LABEL, type Papel } from "@/lib/permissions";
+import { PAPEL_LABEL, pode, type Papel } from "@/lib/permissions";
 
 export type ShellUsuario = { nome: string; email: string; organizacao: string; papel: string; totalClientes: number; aguardando: number };
 
@@ -21,14 +21,15 @@ export function iniciais(nome: string) {
 }
 
 
-const NAV = [
+const NAV: ItemNav[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/conteudos", label: "Conteúdos", icon: Layers },
-  { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" as const },
+  { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/biblioteca", label: "Arquivos", icon: FolderOpen },
+  { href: "/financeiro", label: "Financeiro", icon: Wallet, recurso: "financeiro" },
   { href: "/equipe", label: "Equipe", icon: UserPlus },
 ];
 
@@ -36,7 +37,6 @@ const NAV = [
 const EM_BREVE = [
   { href: "/ia", label: "IA", icon: Sparkles },
   { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
-  { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/propostas", label: "Propostas", icon: FileText },
   { href: "/contratos", label: "Contratos", icon: FileSignature },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
@@ -77,9 +77,9 @@ export function ThemeToggle() {
   );
 }
 
-type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando" };
+type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" };
 
-function Nav({ onNavigate, aguardando }: { onNavigate?: () => void; aguardando: number }) {
+function Nav({ onNavigate, aguardando, papel }: { onNavigate?: () => void; aguardando: number; papel: string }) {
   const path = usePathname();
   const item = ({ href, label, icon: Icon, badge }: ItemNav, apagado = false) => (
     <Link
@@ -104,14 +104,14 @@ function Nav({ onNavigate, aguardando }: { onNavigate?: () => void; aguardando: 
   );
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-      {NAV.map((n) => item(n))}
+      {NAV.filter((n) => !n.recurso || pode(papel, n.recurso, "read")).map((n) => item(n))}
       <p className="px-3 pb-1 pt-5 text-[11px] uppercase tracking-wide text-zinc-400">Em breve (prévia)</p>
       {EM_BREVE.map((n) => item(n, true))}
     </nav>
   );
 }
 
-function SidebarConteudo({ onNavigate, orgNome, totalClientes, aguardando }: { onNavigate?: () => void; orgNome: string; totalClientes: number; aguardando: number }) {
+function SidebarConteudo({ onNavigate, orgNome, totalClientes, aguardando, papel }: { onNavigate?: () => void; papel: string; orgNome: string; totalClientes: number; aguardando: number }) {
   return (
     <>
       <div className="flex h-16 items-center px-5">
@@ -121,7 +121,7 @@ function SidebarConteudo({ onNavigate, orgNome, totalClientes, aguardando }: { o
         <p className="text-[11px] uppercase tracking-wide text-zinc-400">Organização</p>
         <p className="truncate text-sm font-medium">{orgNome}</p>
       </div>
-      <Nav onNavigate={onNavigate} aguardando={aguardando} />
+      <Nav onNavigate={onNavigate} aguardando={aguardando} papel={papel} />
       <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
         <p className="px-3 py-1 text-xs text-zinc-500">
           {totalClientes} {totalClientes === 1 ? "cliente cadastrado" : "clientes cadastrados"}
@@ -152,7 +152,7 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-[#fffdfa] lg:flex dark:border-zinc-800 dark:bg-zinc-900">
-        <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} />
+        <SidebarConteudo papel={usuario.papel} orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} />
       </aside>
 
       {aberto && (
@@ -162,7 +162,7 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
             <button className="absolute right-3 top-4 p-2" onClick={() => setAberto(false)} aria-label="Fechar menu">
               <X size={18} />
             </button>
-            <SidebarConteudo orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} onNavigate={() => setAberto(false)} />
+            <SidebarConteudo papel={usuario.papel} orgNome={usuario.organizacao} totalClientes={usuario.totalClientes} aguardando={usuario.aguardando} onNavigate={() => setAberto(false)} />
           </aside>
         </div>
       )}

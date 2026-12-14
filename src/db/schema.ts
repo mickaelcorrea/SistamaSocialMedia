@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid, date } from "drizzle-orm/pg-core";
+import { boolean, index, uniqueIndex, integer, jsonb, pgTable, text, timestamp, uuid, date } from "drizzle-orm/pg-core";
 import { organization, user } from "./auth-schema";
 
 // Tabelas de login, organizações, membros e convites (formato do Better Auth)
@@ -241,6 +241,38 @@ export const arquivos = pgTable(
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("arquivos_org_idx").on(t.organizationId, t.createdAt), index("arquivos_cliente_idx").on(t.clienteId)],
+);
+
+// ---------------------------------------------------------------------------
+// Financeiro da agência
+// ---------------------------------------------------------------------------
+
+export const lancamentos = pgTable(
+  "lancamentos",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    // Excluir o cliente não apaga o histórico do dinheiro
+    clienteId: uuid().references(() => clientes.id, { onDelete: "set null" }),
+    tipo: text({ enum: ["receita", "despesa"] }).notNull(),
+    descricao: text().notNull(),
+    categoria: text().notNull(),
+    valorCentavos: integer().notNull(),
+    vencimento: date({ mode: "string" }).notNull(),
+    // Vazio = ainda não foi pago
+    pagoEm: date({ mode: "string" }),
+    // "2026-12" quando nasceu da mensalidade do cliente
+    mensalidadeMes: text(),
+    // Igual em todos os lançamentos criados juntos com "repetir"
+    serie: uuid(),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [
+    index("lancamentos_org_idx").on(t.organizationId, t.vencimento),
+    uniqueIndex("lancamentos_mensalidade_idx").on(t.clienteId, t.mensalidadeMes),
+  ],
 );
 
 export type Conteudo = typeof conteudos.$inferSelect;

@@ -57,6 +57,20 @@
       "when": 1797273942279,
       "tag": "0007_rls_tarefas_arquivos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797275702802,
+      "tag": "0008_financeiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797275706300,
+      "tag": "0009_rls_financeiro",
+      "breakpoints": true
     }
   ]
 }

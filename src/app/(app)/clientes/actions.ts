@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
+import { lerValor } from "@/lib/financeiro";
 import { obterContexto } from "@/server/contexto";
 import {
   atualizarCliente, criarCliente, excluirCliente, SemPermissao, type Ator, type ClienteEntrada,
@@ -20,13 +21,6 @@ const lista = (v: FormDataEntryValue | null, sep: RegExp) =>
     .split(sep)
     .map((s) => s.trim())
     .filter(Boolean);
-
-// Aceita "1800", "1.800,00", "R$ 1.800" e também "1800.00", que alguns teclados de celular escrevem
-function lerValor(texto: string) {
-  const t = texto.replace(/[^\d.,]/g, "");
-  const comoNumero = /^\d+\.\d{1,2}$/.test(t) ? t : t.replace(/\./g, "").replace(",", ".");
-  return Number(comoNumero) || 0;
-}
 
 function lerFormulario(f: FormData): ClienteEntrada {
   const venc = String(f.get("vencimentoDia") ?? "").trim();
