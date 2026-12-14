@@ -34,12 +34,12 @@ const NAV: ItemNav[] = [
   { href: "/contratos", label: "Contratos", icon: FileSignature, recurso: "contrato" },
   { href: "/financeiro", label: "Financeiro", icon: Wallet, recurso: "financeiro" },
   { href: "/equipe", label: "Equipe", icon: UserPlus },
+  { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
 // Telas que ainda não usam o banco: aparecem separadas no menu, com aviso de dados de exemplo
 const EM_BREVE = [
   { href: "/ia", label: "IA", icon: Sparkles },
-  { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
 const dentroDe = (path: string, href: string) => path === href || path.startsWith(href + "/");

@@ -44,6 +44,7 @@ export default async function NovoContratoPage({ searchParams }: PageProps<"/con
             key={`${sp.de ?? ""}${sp.cliente ?? ""}`}
             id={null}
             agencia={ctx.organizacao.nome}
+            documentoAgencia={ctx.organizacao.documento}
             valores={valores}
             clientes={clientes.map((c) => ({ id: c.id, empresa: c.empresa, responsavel: c.responsavel, valorCentavos: c.valorMensalCentavos, dia: c.vencimentoDia, servicos: c.servicos }))}
           />

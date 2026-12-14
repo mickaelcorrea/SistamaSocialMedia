@@ -6,10 +6,11 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { member, organization } from "@/db/schema";
+import { documentoDe } from "./agencia";
 
 export type Contexto = {
   usuario: { id: string; nome: string; email: string };
-  organizacao: { id: string; nome: string; slug: string };
+  organizacao: { id: string; nome: string; slug: string; documento: string };
   papel: string;
 };
 
@@ -26,7 +27,7 @@ export const obterContexto = cache(async (): Promise<Contexto> => {
 
   // O papel vem sempre do banco, nunca do navegador
   const [linha] = await db
-    .select({ papel: member.role, nome: organization.name, slug: organization.slug })
+    .select({ papel: member.role, nome: organization.name, slug: organization.slug, metadata: organization.metadata })
     .from(member)
     .innerJoin(organization, eq(organization.id, member.organizationId))
     .where(and(eq(member.organizationId, orgId), eq(member.userId, sessao.user.id)))
@@ -36,7 +37,7 @@ export const obterContexto = cache(async (): Promise<Contexto> => {
 
   return {
     usuario: { id: sessao.user.id, nome: sessao.user.name, email: sessao.user.email },
-    organizacao: { id: orgId, nome: linha.nome, slug: linha.slug },
+    organizacao: { id: orgId, nome: linha.nome, slug: linha.slug, documento: documentoDe(linha.metadata) },
     papel: linha.papel,
   };
 });

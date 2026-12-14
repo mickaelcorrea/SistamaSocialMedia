@@ -44,6 +44,7 @@ export default async function ContratoPage({ params }: PageProps<"/contratos/[id
           <EditorContrato
             id={c.id}
             agencia={ctx.organizacao.nome}
+            documentoAgencia={ctx.organizacao.documento}
             valores={{ clienteId: c.clienteId, titulo: c.titulo, inicio: c.inicio, fim: c.fim ?? "", valorCentavos: c.valorCentavos, texto: c.texto }}
             clientes={clientes.map((x) => ({ id: x.id, empresa: x.empresa, responsavel: x.responsavel, valorCentavos: x.valorMensalCentavos, dia: x.vencimentoDia, servicos: x.servicos }))}
           />

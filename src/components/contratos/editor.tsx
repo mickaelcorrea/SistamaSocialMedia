@@ -26,7 +26,7 @@ export function JanelaContrato({ envio, aoFechar }: { envio: EnvioContrato; aoFe
 
 const emReais = (c: number) => (c ? (c / 100).toFixed(2).replace(".", ",") : "");
 
-export function EditorContrato({ id, valores, clientes, agencia }: { id: string | null; valores: ValoresContrato; clientes: ClienteContrato[]; agencia: string }) {
+export function EditorContrato({ id, valores, clientes, agencia, documentoAgencia }: { id: string | null; valores: ValoresContrato; clientes: ClienteContrato[]; agencia: string; documentoAgencia: string }) {
   const router = useRouter();
   const pronto = usePronto();
   const [v, setV] = useState({ ...valores, valor: emReais(valores.valorCentavos) });
@@ -40,7 +40,7 @@ export function EditorContrato({ id, valores, clientes, agencia }: { id: string 
   const cliente = clientes.find((c) => c.id === v.clienteId);
   const valorCentavos = Math.round(lerValor(v.valor) * 100);
   const texto = proprio ?? modeloDeContrato({
-    agencia, empresa: cliente?.empresa ?? "", responsavel: cliente?.responsavel ?? "", servicos: cliente?.servicos ?? [],
+    agencia, documentoAgencia, empresa: cliente?.empresa ?? "", responsavel: cliente?.responsavel ?? "", servicos: cliente?.servicos ?? [],
     valorCentavos, dia: cliente?.dia ?? null, inicio: v.inicio, fim: v.fim,
   });
   const falta = texto.split(PREENCHER).length - 1;

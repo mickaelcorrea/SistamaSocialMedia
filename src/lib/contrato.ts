@@ -28,13 +28,13 @@ export const ROTULO: Record<StatusContrato, { label: string; cor: string }> = {
 export const PREENCHER = "[PREENCHER";
 
 export type DadosModelo = {
-  agencia: string; empresa: string; responsavel: string; servicos: string[]; valorCentavos: number; dia: number | null; inicio: string; fim: string;
+  agencia: string; documentoAgencia?: string; empresa: string; responsavel: string; servicos: string[]; valorCentavos: number; dia: number | null; inicio: string; fim: string;
 };
 
 export function modeloDeContrato(d: DadosModelo) {
   const servicos = d.servicos.length ? d.servicos.map((s) => `- ${s}`).join("\n") : "- [PREENCHER: serviços contratados]";
   return `1. PARTES
-Contratada: ${d.agencia}, CNPJ ou CPF [PREENCHER: documento da agência].
+Contratada: ${d.agencia}, CNPJ ou CPF ${d.documentoAgencia || "[PREENCHER: documento da agência]"}.
 Contratante: ${d.empresa || "[PREENCHER: nome do cliente]"}, CNPJ ou CPF [PREENCHER: documento do cliente]${d.responsavel ? `, representado por ${d.responsavel}` : ""}.
 
 2. SERVIÇOS
