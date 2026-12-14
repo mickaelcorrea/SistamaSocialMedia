@@ -330,7 +330,7 @@ export const propostas = pgTable(
 export const linksDocumento = pgTable("links_documento", {
   token: text().primaryKey(),
   organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
-  tipo: text({ enum: ["proposta", "contrato"] }).notNull(),
+  tipo: text({ enum: ["proposta", "contrato", "relatorio"] }).notNull(),
   alvoId: uuid().notNull().unique(),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });
@@ -358,6 +358,29 @@ export const contratos = pgTable(
     updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
   },
   (t) => [index("contratos_org_idx").on(t.organizationId, t.status, t.fim), index("contratos_cliente_idx").on(t.clienteId)],
+);
+
+// Resultados do mês de cada cliente, digitados pela equipe (um registro por cliente e mês)
+export const metricas = pgTable(
+  "metricas",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    clienteId: uuid().notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    // "2026-11"
+    mes: text().notNull(),
+    // Vazio = não informado, não aparece no relatório
+    seguidores: integer(),
+    alcance: integer(),
+    interacoes: integer(),
+    visitasPerfil: integer(),
+    cliquesLink: integer(),
+    analise: text().notNull().default(""),
+    criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [uniqueIndex("metricas_cliente_mes_idx").on(t.clienteId, t.mes), index("metricas_org_idx").on(t.organizationId)],
 );
 
 export type Conteudo = typeof conteudos.$inferSelect;

@@ -29,6 +29,7 @@ const NAV: ItemNav[] = [
   { href: "/aprovacoes", label: "Aprovações", icon: CheckCircle2, badge: "aguardando" },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/biblioteca", label: "Arquivos", icon: FolderOpen },
+  { href: "/relatorios", label: "Relatórios", icon: BarChart3, recurso: "relatorio" },
   { href: "/propostas", label: "Propostas", icon: FileText, recurso: "proposta" },
   { href: "/contratos", label: "Contratos", icon: FileSignature, recurso: "contrato" },
   { href: "/financeiro", label: "Financeiro", icon: Wallet, recurso: "financeiro" },
@@ -38,7 +39,6 @@ const NAV: ItemNav[] = [
 // Telas que ainda não usam o banco: aparecem separadas no menu, com aviso de dados de exemplo
 const EM_BREVE = [
   { href: "/ia", label: "IA", icon: Sparkles },
-  { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
@@ -77,7 +77,7 @@ export function ThemeToggle() {
   );
 }
 
-type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" | "proposta" | "contrato" };
+type ItemNav = { href: string; label: string; icon: typeof Users; badge?: "aguardando"; recurso?: "financeiro" | "proposta" | "contrato" | "relatorio" };
 
 function Nav({ onNavigate, aguardando, papel }: { onNavigate?: () => void; aguardando: number; papel: string }) {
   const path = usePathname();

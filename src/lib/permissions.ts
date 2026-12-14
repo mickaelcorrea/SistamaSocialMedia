@@ -15,6 +15,7 @@ export const statements = {
   financeiro: ["read", "create", "update", "delete"],
   proposta: ["read", "create", "update", "delete"],
   contrato: ["read", "create", "update", "delete"],
+  relatorio: ["read", "update"],
 } as const;
 
 const TUDO = {
@@ -27,6 +28,7 @@ const TUDO = {
   financeiro: ["read", "create", "update", "delete"],
   proposta: ["read", "create", "update", "delete"],
   contrato: ["read", "create", "update", "delete"],
+  relatorio: ["read", "update"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -41,6 +43,7 @@ export const editor = ac.newRole({
   link: ["create", "revoke"],
   tarefa: ["read", "create", "update", "delete"],
   arquivo: ["read", "create", "delete"],
+  relatorio: ["read", "update"],
 });
 
 // Designer trabalha nas peças (edita e marca checklist), mas não cria nem apaga
@@ -57,6 +60,7 @@ export const atendimento = ac.newRole({
   link: ["create", "revoke"],
   tarefa: ["read", "create", "update", "delete"],
   arquivo: ["read", "create", "delete"],
+  relatorio: ["read", "update"],
   proposta: ["read", "create", "update"],
   contrato: ["read", "create", "update"],
 });

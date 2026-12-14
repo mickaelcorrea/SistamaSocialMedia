@@ -99,6 +99,20 @@
       "when": 1797276855236,
       "tag": "0013_rls_contratos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797277299303,
+      "tag": "0014_metricas",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797277302445,
+      "tag": "0015_rls_metricas",
+      "breakpoints": true
     }
   ]
 }
