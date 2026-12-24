@@ -1,8 +1,14 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { AuthLayout } from "@/components/auth/layout";
+import { Alerta, AuthLayout } from "@/components/auth/layout";
 import { FormLogin } from "@/components/auth/forms";
 
-export default function LoginPage() {
+async function SenhaTrocada({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  if ((await searchParams).senha !== "nova") return null;
+  return <div className="mb-4"><Alerta tipo="ok">Senha nova salva. Entre com ela para continuar.</Alerta></div>;
+}
+
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthLayout
       titulo="Entrar na sua conta"
@@ -15,6 +21,7 @@ export default function LoginPage() {
         </>
       }
     >
+      <Suspense><SenhaTrocada searchParams={searchParams} /></Suspense>
       <FormLogin />
       {process.env.NODE_ENV !== "production" && (
         <p className="mt-6 rounded-lg bg-areia/40 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">

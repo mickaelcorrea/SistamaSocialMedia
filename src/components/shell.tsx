@@ -6,14 +6,14 @@ import { useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, CalendarDays, Layers, CheckCircle2, Sparkles, BarChart3,
   ListTodo, FolderOpen, Wallet, FileText, FileSignature, Settings, Search, Bell,
-  Moon, Sun, Menu, X, LogOut, UserPlus,
+  Moon, Sun, Menu, X, LogOut, UserPlus, Gauge,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./ui";
 import { authClient } from "@/lib/auth-client";
 import { PAPEL_LABEL, pode, type Papel } from "@/lib/permissions";
 
-export type ShellUsuario = { nome: string; email: string; organizacao: string; papel: string; totalClientes: number; aguardando: number };
+export type ShellUsuario = { nome: string; email: string; organizacao: string; papel: string; totalClientes: number; aguardando: number; dono: boolean };
 
 export function iniciais(nome: string) {
   const p = nome.trim().split(/\s+/);
@@ -182,6 +182,11 @@ export function AppShell({ children, usuario }: { children: ReactNode; usuario: 
             />
           </form>
           <div className="ml-auto flex items-center gap-1">
+            {usuario.dono && (
+              <Link href="/admin" className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                <Gauge size={18} /> <span className="hidden sm:inline">Painel do dono</span>
+              </Link>
+            )}
             <ThemeToggle />
             <Link href="/aprovacoes" className="relative rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Notificações">
               <Bell size={18} />

@@ -113,6 +113,27 @@
       "when": 1797277302445,
       "tag": "0015_rls_metricas",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798144996995,
+      "tag": "0016_painel_dono",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798145144186,
+      "tag": "0017_assinaturas",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798145144915,
+      "tag": "0018_rls_assinaturas",
+      "breakpoints": true
     }
   ]
 }

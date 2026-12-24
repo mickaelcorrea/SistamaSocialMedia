@@ -15,7 +15,9 @@ Sistema para profissionais e agências de Social Media: clientes, calendário ed
 | Calendário (mês, semana, lista, filtros, arrastar para reagendar) | **Funcionando** com banco |
 | Aprovações (links seguros, página pública do cliente, histórico) | **Funcionando** com banco |
 | Dashboard | **Funcionando** com banco |
-| Demais telas (IA, relatórios, tarefas, biblioteca, financeiro...) | Protótipo com dados de exemplo |
+| Tarefas, arquivos, financeiro, propostas, contratos, relatórios e configurações | **Funcionando** com banco |
+| Painel do dono (`/admin`): agências, planos e pagamentos marcados à mão | **Funcionando** com banco |
+| IA | Protótipo com dados de exemplo |
 
 O protótipo navegável original fica em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`. Para republicá-lo: aba Actions → "Publicar protótipo no GitHub Pages" → Run workflow. Em Settings → Pages, a origem precisa estar como **GitHub Actions**.
 
@@ -60,6 +62,7 @@ Enquanto não há um serviço de e-mail configurado, os e-mails (convite, redefi
 - `PUBLICAR.bat` roda os testes e publica com `vercel deploy --prod`. O build (`scripts/vercel-build.mjs`) aplica as migrations no banco de produção antes de compilar.
 - Variáveis na Vercel (ambiente Production): `DATABASE_URL` (Neon, URL com pooler) e `BETTER_AUTH_SECRET`. `BETTER_AUTH_URL` só com domínio próprio.
 - E-mails (Resend): defina `RESEND_API_KEY` e `EMAIL_REMETENTE`. Sem eles, convites funcionam pelo link copiado na tela Equipe e a recuperação de senha fica desligada.
+- Painel do dono (`/admin`): defina `DONO_EMAILS` com o e-mail de uma conta que já existe. Sem a variável, ninguém entra. O painel usa o papel `pauta_painel`, que só lê contagens e tamanhos (`drizzle/0016_painel_dono.sql`).
 - Arquivos (Cloudflare R2): `Ferramentas/Configurar/Arquivos (Cloudflare R2).bat` cria o bucket `pauta-arquivos`, ajusta o CORS, testa e grava as chaves `R2_*`. O bucket é privado; envio e leitura usam endereços assinados que vencem. Sem as chaves, os anexos ficam desligados.
 - O banco de desenvolvimento (`pauta_dev`) e o de testes (`pauta_test`) são separados do de produção. Nunca rode `db:seed` em produção: ele cria contas com senha conhecida.
 
@@ -104,8 +107,7 @@ Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar da
 
 ## Próximas etapas
 
-1. Biblioteca de arquivos no Cloudflare R2 (mídia nos conteúdos e na aprovação) e tarefas.
-2. Notificações.
-3. Assinaturas e pagamentos (Asaas ou Mercado Pago) e limites por plano.
-4. IA, relatórios e integrações com redes sociais.
-5. Ligar o serviço de e-mail (Resend) e domínio próprio.
+1. Domínio próprio e serviço de e-mail (Resend), que liga o "esqueci a senha".
+2. Cobrança automática dos planos e limites por plano. Por enquanto a cobrança é feita por fora.
+3. Notificações.
+4. Integrações com redes sociais.

@@ -1,146 +1,98 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, Building2, TrendingUp, UserMinus, AlertCircle, Pencil, Plus, Sparkles, HardDrive } from "lucide-react";
-import { Logo, ThemeToggle } from "@/components/shell";
-import { Badge, Button, Card, CardHeader, Input, Label, PageHeader, StatCard } from "@/components/ui";
+import { notFound } from "next/navigation";
+import { AlertCircle, Building2, HardDrive, TrendingUp, Users, Activity } from "lucide-react";
 import { BarChart } from "@/components/charts";
-import { assinantes, mrrHistorico, planosSaaS } from "@/lib/mock";
-import { brl, dataCurta } from "@/lib/utils";
+import { Badge, Card, CardHeader, Empty, PageHeader, StatCard } from "@/components/ui";
+import { hojeSP } from "@/lib/conteudo-ui";
+import { nomeDoPlano, situacaoDoPlano, valorMensal } from "@/lib/planos";
+import { brlCentavos, dataCurta, espaco } from "@/lib/utils";
+import { obterContexto } from "@/server/contexto";
+import { agenciasDoPainel, diaSP, ehDono, novasPorMes } from "@/server/dono";
 
-const COR = { ativo: "emerald", teste: "sky", inadimplente: "rose", cancelado: "zinc" } as const;
+const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
 
-const logs = [
-  { quando: "09/12 21:58", evento: "Webhook Asaas: PAYMENT_CONFIRMED", org: "Rede Criativa", nivel: "info" },
-  { quando: "09/12 20:14", evento: "Pagamento recusado (cartão)", org: "Conecta Digital", nivel: "erro" },
-  { quando: "09/12 18:03", evento: "Plano alterado: Starter → Pro", org: "Agência Maré", nivel: "info" },
-  { quando: "09/12 11:40", evento: "Token do Instagram expirado", org: "Studio Lumen", nivel: "aviso" },
-];
+export default async function AdminPage() {
+  const ctx = await obterContexto();
+  if (!ehDono(ctx.usuario.email)) notFound();
 
-export default function AdminPage() {
-  const [editando, setEditando] = useState<string | null>(null);
-  const mrr = mrrHistorico[mrrHistorico.length - 1].valor;
-  const total = planosSaaS.reduce((s, p) => s + p.assinantes, 0);
+  const hojeISO = hojeSP();
+  const agencias = (await agenciasDoPainel()).map((a) => ({ ...a, situacao: situacaoDoPlano(a.assinatura, diaSP(a.desde), hojeISO) }));
+  const hoje = new Date();
+  const corte = hoje.getTime() - 30 * 24 * 60 * 60 * 1000;
+  const ativas = agencias.filter((a) => a.ultimoAcesso && a.ultimoAcesso.getTime() >= corte).length;
+  const novas = novasPorMes(agencias.map((a) => a.desde), hoje);
+  const soma = (campo: "clientes" | "pessoas" | "bytes") => agencias.reduce((s, a) => s + a[campo], 0);
+  const pagantes = agencias.filter((a) => a.situacao.id === "em_dia" || a.situacao.id === "vencendo");
+  const porMes = pagantes.reduce((s, a) => s + valorMensal(a.assinatura!), 0);
+  const aCobrar = agencias.filter((a) => ["vencido", "aguardando", "teste_fim"].includes(a.situacao.id));
+  const noMes = novas[novas.length - 1].valor;
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-creme/85 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
-          <Logo />
-          <Badge cor="rose">Superadmin</Badge>
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-            <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-zinc-500"><ArrowLeft size={14} /> Voltar ao app</Link>
-          </div>
-        </div>
-      </header>
+    <>
+      <PageHeader title="Painel do dono" sub="Todas as agências que usam o Pauta" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Receita por mês" valor={brlCentavos(porMes)} detalhe={`${pagantes.length} ${pagantes.length === 1 ? "agência pagando" : "agências pagando"} (anual dividido por 12)`} icon={<TrendingUp size={18} />} tom="emerald" />
+        <StatCard label="Para cobrar" valor={aCobrar.length} detalhe="vencidas, sem pagar ou com teste terminado" icon={<AlertCircle size={18} />} tom={aCobrar.length ? "rose" : "zinc"} />
+        <StatCard label="Agências" valor={agencias.length} detalhe={`${noMes} ${noMes === 1 ? "nova" : "novas"} neste mês`} icon={<Building2 size={18} />} tom="brand" />
+        <StatCard label="Usaram nos últimos 30 dias" valor={ativas} detalhe={`de ${agencias.length} no total`} icon={<Activity size={18} />} />
+        <StatCard label="Clientes das agências" valor={soma("clientes")} detalhe={`${soma("pessoas")} pessoas nas equipes`} icon={<Users size={18} />} />
+        <StatCard label="Espaço usado" valor={espaco(soma("bytes"))} detalhe="fotos, vídeos e arquivos" icon={<HardDrive size={18} />} />
+      </div>
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
-        <PageHeader title="Painel da plataforma" sub="Dados administrativos do SaaS, separados dos dados dos assinantes" />
-
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="MRR" valor={brl(mrr)} detalhe={`ARR ${brl(mrr * 12)}`} icon={<TrendingUp size={18} />} tom="brand" />
-          <StatCard label="Assinantes" valor={total} detalhe="+18 novos em dezembro" icon={<Building2 size={18} />} />
-          <StatCard label="Churn mensal" valor="2,4%" detalhe="6 cancelamentos em 30 dias" icon={<UserMinus size={18} />} tom="amber" />
-          <StatCard label="Inadimplentes" valor="9" detalhe={`${brl(1341)} em aberto`} icon={<AlertCircle size={18} />} tom="rose" />
-        </div>
-
-        <div className="mt-6 grid gap-6 xl:grid-cols-3">
-          <Card className="xl:col-span-2">
-            <CardHeader title="Receita recorrente (MRR)" sub="Últimos 6 meses" />
-            <div className="p-5"><BarChart dados={mrrHistorico.map((m) => ({ label: m.mes, valor: m.valor }))} formato={brl} /></div>
-          </Card>
-          <Card>
-            <CardHeader title="Uso da plataforma" />
-            <div className="space-y-4 p-5 text-sm">
-              <div className="flex items-center gap-3"><Sparkles size={16} className="text-brand-500" /><span className="flex-1">Créditos de IA consumidos</span><span className="font-medium">184.300</span></div>
-              <div className="flex items-center gap-3"><HardDrive size={16} className="text-sky-500" /><span className="flex-1">Armazenamento total</span><span className="font-medium">3,8 TB</span></div>
-              <div className="flex items-center gap-3"><Building2 size={16} className="text-emerald-500" /><span className="flex-1">Clientes finais cadastrados</span><span className="font-medium">2.914</span></div>
-              <p className="border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800">Custo estimado de IA no mês: {brl(1240)}</p>
-            </div>
-          </Card>
-
-          <Card className="xl:col-span-3">
-            <CardHeader title="Planos comerciais" sub="Editáveis sem mexer no código" action={<Button size="sm"><Plus size={14} /> Novo plano</Button>} />
-            <div className="grid gap-4 p-5 md:grid-cols-3">
-              {planosSaaS.map((p) => (
-                <div key={p.id} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
-                  <div className="flex items-center justify-between">
-                    <p className="font-semibold">{p.nome}</p>
-                    <Badge cor="emerald">ativo</Badge>
-                  </div>
-                  {editando === p.id ? (
-                    <div className="mt-3 grid grid-cols-2 gap-3">
-                      <div><Label>Mensal (R$)</Label><Input type="number" defaultValue={p.mensal} /></div>
-                      <div><Label>Anual (R$)</Label><Input type="number" defaultValue={p.anual} /></div>
-                      <div><Label>Clientes</Label><Input type="number" defaultValue={p.clientes} /></div>
-                      <div><Label>Colaboradores</Label><Input type="number" defaultValue={p.colaboradores} /></div>
-                      <div><Label>Armazenamento (GB)</Label><Input type="number" defaultValue={p.armazenamentoGb} /></div>
-                      <div><Label>Créditos IA</Label><Input type="number" defaultValue={p.creditosIA} /></div>
-                      <Button size="sm" className="col-span-2" onClick={() => setEditando(null)}>Salvar</Button>
-                    </div>
-                  ) : (
-                    <>
-                      <p className="mt-2 text-xl font-semibold">{brl(p.mensal)}<span className="text-sm font-normal text-zinc-500">/mês</span></p>
-                      <p className="mt-2 text-xs text-zinc-500">{p.clientes} clientes · {p.colaboradores} colab. · {p.armazenamentoGb} GB · {p.creditosIA} IA</p>
-                      <div className="mt-3 flex items-center justify-between text-sm">
-                        <span>{p.assinantes} assinantes</span>
-                        <Button size="sm" variant="ghost" onClick={() => setEditando(p.id)}><Pencil size={12} /> Editar</Button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="xl:col-span-2">
-            <CardHeader title="Organizações assinantes" />
+      <div className="mt-6 grid gap-6">
+        <Card className="min-w-0">
+          <CardHeader title="Agências" sub="Abra uma agência para definir o plano e registrar pagamentos" />
+          {agencias.length === 0 ? (
+            <Empty>Nenhuma agência cadastrada ainda.</Empty>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full whitespace-nowrap text-sm">
                 <thead className="text-left text-xs text-zinc-500">
                   <tr className="border-b border-zinc-100 dark:border-zinc-800">
-                    <th className="px-5 py-2 font-medium">Organização</th>
+                    <th className="px-5 py-2 font-medium">Agência</th>
                     <th className="px-5 py-2 font-medium">Plano</th>
-                    <th className="px-5 py-2 font-medium">Status</th>
-                    <th className="px-5 py-2 font-medium">Clientes</th>
+                    <th className="px-5 py-2 font-medium">Situação</th>
                     <th className="px-5 py-2 font-medium">Desde</th>
-                    <th className="px-5 py-2 text-right font-medium">MRR</th>
+                    <th className="px-5 py-2 font-medium">Último acesso</th>
+                    <th className="px-5 py-2 text-right font-medium">Pessoas</th>
+                    <th className="px-5 py-2 text-right font-medium">Clientes</th>
+                    <th className="px-5 py-2 text-right font-medium">Conteúdos</th>
+                    <th className="px-5 py-2 text-right font-medium">Espaço</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {assinantes.map((a) => (
+                  {agencias.map((a) => (
                     <tr key={a.id}>
-                      <td className="px-5 py-3">{a.nome}<span className="block text-xs text-zinc-500">{a.dono}</span></td>
-                      <td className="px-5 py-3">{a.plano}</td>
-                      <td className="px-5 py-3"><Badge cor={COR[a.status as keyof typeof COR]}>{a.status}</Badge></td>
-                      <td className="px-5 py-3 tabular-nums">{a.clientes}</td>
-                      <td className="px-5 py-3 text-zinc-500">{dataCurta(a.desde)}</td>
-                      <td className="px-5 py-3 text-right tabular-nums">{brl(a.mrr)}</td>
+                      <td className="px-5 py-3">
+                        <Link href={`/admin/${a.id}`} className="font-medium text-vinho underline underline-offset-2 dark:text-brand-300">{a.nome}</Link>
+                        <span className="block text-xs text-zinc-500">{a.dono ? `${a.dono.nome} · ${a.dono.email}` : "Sem proprietário"}</span>
+                      </td>
+                      <td className="px-5 py-3">
+                        {a.assinatura ? nomeDoPlano(a.assinatura.plano) : "Sem plano"}
+                        {a.assinatura && <span className="block text-xs text-zinc-500">{brlCentavos(a.assinatura.valorCentavos)}{a.assinatura.ciclo === "anual" ? "/ano" : "/mês"}</span>}
+                      </td>
+                      <td className="px-5 py-3">
+                        <Badge cor={a.situacao.cor}>{a.situacao.label}</Badge>
+                        {a.assinatura?.pagoAte && !a.assinatura.cancelada && <span className="mt-1 block text-xs text-zinc-500">até {dataCurta(a.assinatura.pagoAte)}</span>}
+                      </td>
+                      <td className="px-5 py-3 text-zinc-500">{dia.format(a.desde)}</td>
+                      <td className="px-5 py-3 text-zinc-500">{a.ultimoAcesso ? dia.format(a.ultimoAcesso) : "Sem registro"}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{a.pessoas}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{a.clientes}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{a.conteudos}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{espaco(a.bytes)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Logs e eventos" sub="Auditoria e webhooks" />
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {logs.map((l, i) => (
-                <li key={i} className="px-5 py-3 text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2 w-2 rounded-full ${l.nivel === "erro" ? "bg-rose-500" : l.nivel === "aviso" ? "bg-amber-500" : "bg-emerald-500"}`} />
-                    <span className="flex-1">{l.evento}</span>
-                  </div>
-                  <p className="ml-4 text-xs text-zinc-500">{l.org} · {l.quando}</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-      </main>
-    </div>
+          )}
+        </Card>
+        <Card>
+          <CardHeader title="Agências novas por mês" sub="Últimos 6 meses" />
+          <div className="p-5"><BarChart dados={novas} /></div>
+        </Card>
+      </div>
+    </>
   );
 }

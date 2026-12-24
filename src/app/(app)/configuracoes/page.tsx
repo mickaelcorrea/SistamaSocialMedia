@@ -4,6 +4,7 @@ import { DadosDaAgencia, MinhaConta } from "@/components/configuracoes";
 import { NovaVisita } from "@/components/nova-visita";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { PAPEL_LABEL, pode, type Papel } from "@/lib/permissions";
+import { espaco } from "@/lib/utils";
 import { usoDaAgencia } from "@/server/agencia";
 import { obterContexto } from "@/server/contexto";
 
@@ -23,11 +24,6 @@ const ACESSOS: [string, (p: Papel) => boolean][] = [
   ["Convidar pessoas", (p) => pode(p, "invitation", "create")],
   ["Mudar os dados da agência", (p) => pode(p, "organization", "update")],
 ];
-
-function espaco(bytes: number) {
-  const mb = bytes / 1024 ** 2;
-  return mb >= 1024 ? `${(mb / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB` : `${mb.toLocaleString("pt-BR", { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
-}
 
 export default async function ConfiguracoesPage() {
   const ctx = await obterContexto();

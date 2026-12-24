@@ -17,6 +17,6 @@ export const config = {
     "/dashboard/:path*", "/clientes/:path*", "/calendario/:path*", "/conteudos/:path*",
     "/aprovacoes/:path*", "/ia/:path*", "/relatorios/:path*", "/tarefas/:path*",
     "/biblioteca/:path*", "/financeiro/:path*", "/propostas/:path*", "/contratos/:path*",
-    "/configuracoes/:path*", "/equipe/:path*", "/criar-organizacao",
+    "/configuracoes/:path*", "/equipe/:path*", "/criar-organizacao", "/admin/:path*",
   ],
 };

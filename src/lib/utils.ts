@@ -96,3 +96,8 @@ export const CANAL_LABEL: Record<Canal, string> = {
   linkedin: "LinkedIn",
   pinterest: "Pinterest",
 };
+
+export function espaco(bytes: number) {
+  const mb = bytes / 1024 ** 2;
+  return mb >= 1024 ? `${(mb / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB` : `${mb.toLocaleString("pt-BR", { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
+}
