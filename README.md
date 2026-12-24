@@ -62,7 +62,7 @@ Enquanto não há um serviço de e-mail configurado, os e-mails (convite, redefi
 - `PUBLICAR.bat` roda os testes e publica com `vercel deploy --prod`. O build (`scripts/vercel-build.mjs`) aplica as migrations no banco de produção antes de compilar.
 - Variáveis na Vercel (ambiente Production): `DATABASE_URL` (Neon, URL com pooler) e `BETTER_AUTH_SECRET`. `BETTER_AUTH_URL` só com domínio próprio.
 - E-mails (Resend): defina `RESEND_API_KEY` e `EMAIL_REMETENTE`. Sem eles, convites funcionam pelo link copiado na tela Equipe e a recuperação de senha fica desligada.
-- Painel do dono (`/admin`): defina `DONO_EMAILS` com o e-mail de uma conta que já existe. Sem a variável, ninguém entra. O painel usa o papel `pauta_painel`, que só lê contagens e tamanhos (`drizzle/0016_painel_dono.sql`).
+- Painel do dono (`/admin`): defina `DONO_EMAILS` e `DONO_CODIGO` (12 letras ou mais) e crie o acesso em `/dono`, com o código. Não precisa de agência. O cadastro comum recusa os e-mails do dono, e uma conta só vira dono depois do código. Pode apagar `DONO_CODIGO` depois de usar. O painel usa o papel `pauta_painel`, que só lê contagens e tamanhos (`drizzle/0016_painel_dono.sql`).
 - Arquivos (Cloudflare R2): `Ferramentas/Configurar/Arquivos (Cloudflare R2).bat` cria o bucket `pauta-arquivos`, ajusta o CORS, testa e grava as chaves `R2_*`. O bucket é privado; envio e leitura usam endereços assinados que vencem. Sem as chaves, os anexos ficam desligados.
 - O banco de desenvolvimento (`pauta_dev`) e o de testes (`pauta_test`) são separados do de produção. Nunca rode `db:seed` em produção: ele cria contas com senha conhecida.
 

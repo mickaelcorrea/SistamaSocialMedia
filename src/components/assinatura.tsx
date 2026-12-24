@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Undo2 } from "lucide-react";
-import { desfazerPagamentoAction, registrarPagamentoAction, salvarPlanoAction } from "@/app/admin/actions";
+import { desfazerPagamentoAction, excluirAgenciaAction, registrarPagamentoAction, salvarPlanoAction } from "@/app/admin/actions";
 import { Button, Card, CardHeader, Input, Select } from "@/components/ui";
 import { lerValor } from "@/lib/financeiro";
 import { usePronto } from "@/lib/formulario";
@@ -115,6 +116,30 @@ export function Pagamentos({ id, lista }: { id: string; lista: { id: string; val
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+export function ExcluirAgencia({ id, nome }: { id: string; nome: string }) {
+  const router = useRouter();
+  const { enviar, enviando, travado, erro } = useEnvio();
+  function excluir(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const digitado = String(new FormData(e.currentTarget).get("nome"));
+    enviar(async () => {
+      const r = await excluirAgenciaAction(id, digitado);
+      if (!r.erro) router.replace("/admin");
+      return r;
+    });
+  }
+  return (
+    <Card>
+      <CardHeader title="Excluir agência" sub="Só para agências de teste, sem clientes, propostas, lançamentos ou pagamentos. Não tem volta." />
+      <form onSubmit={excluir} className="space-y-4 p-5">
+        <label className={rotulo}>Digite {nome} para confirmar<Input name="nome" required autoComplete="off" /></label>
+        {erro && <p role="alert" className="text-sm text-rose-600">{erro}</p>}
+        <Button type="submit" variant="danger" disabled={travado}>{enviando ? "Excluindo…" : "Excluir agência"}</Button>
+      </form>
     </Card>
   );
 }

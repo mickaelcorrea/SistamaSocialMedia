@@ -1,7 +1,7 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { assinaturas, organization, pagamentosAssinatura } from "@/db/schema";
+import { assinaturas, clientes, lancamentos, organization, pagamentosAssinatura, propostas, session } from "@/db/schema";
 import { CICLOS, IDS_PLANO } from "@/lib/planos";
 import { ErroRegra } from "./conteudos";
 
@@ -71,5 +71,26 @@ export async function desfazerPagamento(organizationId: string, pagamentoId: str
     if (!ultimo || ultimo.id !== pagamentoId) throw new ErroRegra("Só dá para desfazer o pagamento mais recente. Atualize a página.");
     await tx.delete(pagamentosAssinatura).where(eq(pagamentosAssinatura.id, ultimo.id));
     await tx.update(assinaturas).set({ pagoAte: ultimo.ateAnterior }).where(eq(assinaturas.organizationId, organizationId));
+  });
+}
+
+/**
+ * Exclui uma agência de teste. Só aceita agência vazia: um engano aqui nunca pode apagar
+ * o trabalho de um cliente, e os arquivos dele no R2 ficariam órfãos.
+ */
+export async function excluirAgenciaVazia(organizationId: string, nomeDigitado: string) {
+  await db.transaction(async (tx) => {
+    // A trava impede cadastrar um cliente entre a contagem e a exclusão
+    const [o] = await tx.select({ nome: organization.name }).from(organization).where(eq(organization.id, idValido(organizationId))).for("update").limit(1);
+    if (!o) throw new ErroRegra("Agência não encontrada.");
+    if (nomeDigitado.trim() !== o.nome.trim()) throw new ErroRegra("O nome digitado não é igual ao da agência.");
+    await tx.execute(sql`SET LOCAL ROLE pauta_app`);
+    await tx.execute(sql`SELECT set_config('app.org_id', ${organizationId}, true)`);
+    const total = (await tx.$count(clientes)) + (await tx.$count(propostas)) + (await tx.$count(lancamentos));
+    await tx.execute(sql`RESET ROLE`);
+    if (total > 0 || (await tx.$count(pagamentosAssinatura, eq(pagamentosAssinatura.organizationId, organizationId))) > 0)
+      throw new ErroRegra("Só dá para excluir uma agência vazia. Esta tem clientes, propostas, lançamentos ou pagamentos.");
+    await tx.update(session).set({ activeOrganizationId: null }).where(eq(session.activeOrganizationId, organizationId));
+    await tx.delete(organization).where(eq(organization.id, organizationId));
   });
 }

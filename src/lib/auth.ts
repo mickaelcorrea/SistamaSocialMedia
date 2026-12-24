@@ -1,11 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { ac, PAPEL_LABEL, roles, type Papel } from "./permissions";
+import { emailDeDono } from "@/server/dono";
 import { enviarEmail } from "@/server/email";
 
 // Na Vercel o endereço vem da própria plataforma; BETTER_AUTH_URL só é preciso para domínio próprio
@@ -44,6 +46,14 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24, // renova uma vez por dia de uso
   },
   databaseHooks: {
+    user: {
+      create: {
+        // O e-mail do dono do sistema só ganha conta em /dono, com o código secreto
+        before: async (novo) => {
+          if (emailDeDono(novo.email)) throw new APIError("FORBIDDEN", { message: "Não foi possível criar uma conta com este e-mail." });
+        },
+      },
+    },
     session: {
       create: {
         // Ao entrar, já abre na primeira organização da pessoa

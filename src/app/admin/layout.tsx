@@ -1,8 +1,22 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, UserRound } from "lucide-react";
+import { Sair } from "@/components/sair";
 import { Logo, ThemeToggle } from "@/components/shell";
 import { Badge } from "@/components/ui";
+import { exigirDono } from "@/server/contexto";
+
+async function Atalhos() {
+  const { temAgencia } = await exigirDono();
+  const link = "inline-flex items-center gap-1 p-2 text-sm text-zinc-500";
+  return (
+    <>
+      {temAgencia && <Link href="/dashboard" className={link}><ArrowLeft size={14} /> Agência</Link>}
+      <Link href="/admin/conta" className={link}><UserRound size={14} /> Conta</Link>
+      <Sair />
+    </>
+  );
+}
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
@@ -13,7 +27,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Badge cor="rose">Dono</Badge>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-zinc-500"><ArrowLeft size={14} /> Voltar</Link>
+            <Suspense><Atalhos /></Suspense>
           </div>
         </div>
       </header>

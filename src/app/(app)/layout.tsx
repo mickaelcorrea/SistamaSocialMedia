@@ -18,7 +18,7 @@ async function ShellComSessao({ children }: { children: React.ReactNode }) {
   const [totalClientes, aguardando] = await Promise.all([contarClientes(ctx.organizacao.id), contarAguardando(ctx.organizacao.id)]);
   return (
     <AppShell
-      usuario={{ nome: ctx.usuario.nome, email: ctx.usuario.email, organizacao: ctx.organizacao.nome, papel: ctx.papel, totalClientes, aguardando, dono: ehDono(ctx.usuario.email) }}
+      usuario={{ nome: ctx.usuario.nome, email: ctx.usuario.email, organizacao: ctx.organizacao.nome, papel: ctx.papel, totalClientes, aguardando, dono: ehDono(ctx.usuario) }}
     >
       {children}
     </AppShell>

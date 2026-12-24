@@ -1,17 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound, unstable_rethrow } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
-import { desfazerPagamento, registrarPagamento, salvarPlano, type PagamentoEntrada, type PlanoEntrada } from "@/server/assinaturas";
+import { desfazerPagamento, excluirAgenciaVazia, registrarPagamento, salvarPlano, type PagamentoEntrada, type PlanoEntrada } from "@/server/assinaturas";
 import { ErroRegra } from "@/server/conteudos";
-import { obterContexto } from "@/server/contexto";
-import { ehDono } from "@/server/dono";
+import { exigirDono } from "@/server/contexto";
 
 async function rodar(fn: () => Promise<void>): Promise<{ erro?: string }> {
   try {
-    const ctx = await obterContexto();
-    if (!ehDono(ctx.usuario.email)) notFound();
+    await exigirDono();
     await fn();
   } catch (e) {
     unstable_rethrow(e);
@@ -32,4 +30,7 @@ export async function registrarPagamentoAction(id: string, dados: PagamentoEntra
 }
 export async function desfazerPagamentoAction(id: string, pagamentoId: string) {
   return rodar(() => desfazerPagamento(id, pagamentoId));
+}
+export async function excluirAgenciaAction(id: string, nome: string) {
+  return rodar(() => excluirAgenciaVazia(id, nome));
 }
