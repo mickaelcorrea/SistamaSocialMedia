@@ -15,7 +15,9 @@ Sistema para profissionais e agências de Social Media: clientes, calendário ed
 | Calendário (mês, semana, lista, filtros, arrastar para reagendar) | **Funcionando** com banco |
 | Aprovações (links seguros, página pública do cliente, histórico) | **Funcionando** com banco |
 | Dashboard | **Funcionando** com banco |
-| Demais telas (IA, relatórios, tarefas, biblioteca, financeiro...) | Protótipo com dados de exemplo |
+| Tarefas, arquivos, financeiro, propostas, contratos, relatórios e configurações | **Funcionando** com banco |
+| Painel do dono (`/admin`): agências, planos e pagamentos marcados à mão | **Funcionando** com banco |
+| IA | Protótipo com dados de exemplo |
 
 O protótipo navegável original fica em https://mickaelcorrea.github.io/SistamaSocialMedia/ e o código dele está na branch `prototipo`. Para republicá-lo: aba Actions → "Publicar protótipo no GitHub Pages" → Run workflow. Em Settings → Pages, a origem precisa estar como **GitHub Actions**.
 
@@ -105,8 +107,7 @@ Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar da
 
 ## Próximas etapas
 
-1. Biblioteca de arquivos no Cloudflare R2 (mídia nos conteúdos e na aprovação) e tarefas.
-2. Notificações.
-3. Assinaturas e pagamentos (Asaas ou Mercado Pago) e limites por plano.
-4. IA, relatórios e integrações com redes sociais.
-5. Ligar o serviço de e-mail (Resend) e domínio próprio.
+1. Domínio próprio e serviço de e-mail (Resend), que liga o "esqueci a senha".
+2. Cobrança automática dos planos e limites por plano. Por enquanto a cobrança é feita por fora.
+3. Notificações.
+4. Integrações com redes sociais.
