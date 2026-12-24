@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, CalendarDays, CheckCircle2, Sparkles, BarChart3, Users, Wallet } from "lucide-react";
 import { Logo, ThemeToggle } from "@/components/shell";
 import { LinkButton } from "@/components/ui";
-import { planosSaaS } from "@/lib/mock";
+import { PLANOS } from "@/lib/planos";
 import { brl } from "@/lib/utils";
 
 const RECURSOS = [
@@ -77,7 +77,7 @@ export default function Home() {
         <h2 className="text-center text-3xl font-semibold tracking-tight">Planos que crescem com você</h2>
         <p className="mt-2 text-center text-zinc-500">Mensal ou anual com 2 meses grátis. Cancele quando quiser.</p>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {planosSaaS.map((p) => (
+          {PLANOS.map((p) => (
             <div key={p.id} className={`rounded-2xl border p-6 ${p.id === "pro" ? "banner border-vinho bg-gradient-to-br from-vinho-escuro to-vinho text-creme shadow-xl shadow-vinho-escuro/20" : "border-zinc-200 bg-[#fffdfa] dark:border-zinc-800 dark:bg-zinc-900"}`}>
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">{p.nome}</h3>

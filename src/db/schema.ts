@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, index, uniqueIndex, integer, jsonb, pgTable, text, timestamp, uuid, date } from "drizzle-orm/pg-core";
 import { STATUS_CONTRATO } from "../lib/contrato";
 import { STATUS_PROPOSTA, type ItemProposta } from "../lib/proposta";
+import { CICLOS, IDS_PLANO } from "../lib/planos";
 import { organization, user } from "./auth-schema";
 
 // Tabelas de login, organizações, membros e convites (formato do Better Auth)
@@ -381,6 +382,42 @@ export const metricas = pgTable(
     updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
   },
   (t) => [uniqueIndex("metricas_cliente_mes_idx").on(t.clienteId, t.mes), index("metricas_org_idx").on(t.organizationId)],
+);
+
+// ---------------------------------------------------------------------------
+// Assinatura do Pauta, controlada à mão pelo dono do sistema (painel /admin)
+// ---------------------------------------------------------------------------
+
+/*
+  Estas tabelas são do dono do sistema, não da agência: o papel pauta_app não tem acesso
+  (ver drizzle/0018_rls_assinaturas.sql). Sem linha em assinaturas = agência em teste.
+*/
+export const assinaturas = pgTable("assinaturas", {
+  organizationId: uuid().primaryKey().references(() => organization.id, { onDelete: "cascade" }),
+  plano: text({ enum: IDS_PLANO }).notNull(),
+  ciclo: text({ enum: CICLOS }).notNull(),
+  // Valor combinado por ciclo. Zero = cortesia
+  valorCentavos: integer().notNull(),
+  // Último dia já pago. Vazio = ainda não pagou
+  pagoAte: date({ mode: "string" }),
+  cancelada: boolean().notNull().default(false),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+});
+
+export const pagamentosAssinatura = pgTable(
+  "pagamentos_assinatura",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => assinaturas.organizationId, { onDelete: "cascade" }),
+    valorCentavos: integer().notNull(),
+    pagoEm: date({ mode: "string" }).notNull(),
+    // Para poder desfazer: até quando estava pago antes e até quando ficou
+    ateAnterior: date({ mode: "string" }),
+    ate: date({ mode: "string" }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("pagamentos_assinatura_org_idx").on(t.organizationId, t.createdAt)],
 );
 
 export type Conteudo = typeof conteudos.$inferSelect;

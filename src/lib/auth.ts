@@ -5,7 +5,7 @@ import { organization } from "better-auth/plugins";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { ac, roles } from "./permissions";
+import { ac, PAPEL_LABEL, roles, type Papel } from "./permissions";
 import { enviarEmail } from "@/server/email";
 
 // Na Vercel o endereço vem da própria plataforma; BETTER_AUTH_URL só é preciso para domínio próprio
@@ -28,11 +28,14 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     autoSignIn: true,
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hora
+    revokeSessionsOnPasswordReset: true, // quem estava conectado com a senha antiga sai
     sendResetPassword: async ({ user, url }) => {
       await enviarEmail({
         para: user.email,
         assunto: "Redefinir sua senha no Pauta",
-        texto: `Olá, ${user.name}! Para criar uma nova senha, acesse: ${url}\n\nO link vale por 1 hora. Se não foi você, ignore este e-mail.`,
+        texto: `Olá, ${user.name}! Recebemos um pedido para criar uma nova senha no Pauta.`,
+        botao: { rotulo: "Criar nova senha", url },
+        rodape: "O link vale por 1 hora. Se não foi você que pediu, ignore este e-mail: sua senha continua a mesma.",
       });
     },
   },
@@ -66,7 +69,9 @@ export const auth = betterAuth({
         await enviarEmail({
           para: email,
           assunto: `${inviter.user.name} convidou você para ${org.name} no Pauta`,
-          texto: `Você foi convidado como ${role}. Aceite em: ${urlBase}/convite/${id}`,
+          texto: `${inviter.user.name} convidou você para a equipe de ${org.name} como ${PAPEL_LABEL[role as Papel] ?? role}.`,
+          botao: { rotulo: "Aceitar convite", url: `${urlBase}/convite/${id}` },
+          rodape: "O convite vale por 7 dias.",
         });
       },
     }),

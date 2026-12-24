@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell";
 import { obterContexto } from "@/server/contexto";
+import { ehDono } from "@/server/dono";
 import { contarClientes } from "@/server/clientes";
 import { contarAguardando } from "@/server/conteudos";
 
@@ -17,7 +18,7 @@ async function ShellComSessao({ children }: { children: React.ReactNode }) {
   const [totalClientes, aguardando] = await Promise.all([contarClientes(ctx.organizacao.id), contarAguardando(ctx.organizacao.id)]);
   return (
     <AppShell
-      usuario={{ nome: ctx.usuario.nome, email: ctx.usuario.email, organizacao: ctx.organizacao.nome, papel: ctx.papel, totalClientes, aguardando }}
+      usuario={{ nome: ctx.usuario.nome, email: ctx.usuario.email, organizacao: ctx.organizacao.nome, papel: ctx.papel, totalClientes, aguardando, dono: ehDono(ctx.usuario.email) }}
     >
       {children}
     </AppShell>

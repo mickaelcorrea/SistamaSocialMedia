@@ -380,31 +380,6 @@ export const servicosCatalogo = [
   { nome: "Sessão de fotos", preco: 650 },
 ];
 
-// ---------- Painel do superadministrador ----------
-export const planosSaaS = [
-  { id: "starter", nome: "Starter", mensal: 59, anual: 590, clientes: 5, colaboradores: 1, armazenamentoGb: 10, creditosIA: 300, ativo: true, assinantes: 142 },
-  { id: "pro", nome: "Pro", mensal: 149, anual: 1490, clientes: 25, colaboradores: 5, armazenamentoGb: 50, creditosIA: 2000, ativo: true, assinantes: 88 },
-  { id: "agencia", nome: "Agência", mensal: 349, anual: 3490, clientes: 100, colaboradores: 20, armazenamentoGb: 250, creditosIA: 10000, ativo: true, assinantes: 21 },
-];
-
-export const assinantes = [
-  { id: "o1", nome: "Studio Lumen", dono: "Mariana Costa", plano: "Pro", status: "ativo", desde: "2026-03-02", mrr: 149, clientes: 6 },
-  { id: "o2", nome: "Agência Maré", dono: "Rafael Nunes", plano: "Agência", status: "ativo", desde: "2026-01-14", mrr: 349, clientes: 41 },
-  { id: "o3", nome: "Ju Social", dono: "Juliana Prado", plano: "Starter", status: "teste", desde: "2026-12-02", mrr: 0, clientes: 2 },
-  { id: "o4", nome: "Conecta Digital", dono: "André Lopes", plano: "Pro", status: "inadimplente", desde: "2026-05-20", mrr: 149, clientes: 14 },
-  { id: "o5", nome: "Pixel & Pauta", dono: "Larissa Dias", plano: "Starter", status: "cancelado", desde: "2026-04-11", mrr: 0, clientes: 0 },
-  { id: "o6", nome: "Rede Criativa", dono: "Gustavo Reis", plano: "Agência", status: "ativo", desde: "2026-08-08", mrr: 349, clientes: 63 },
-];
-
-export const mrrHistorico = [
-  { mes: "Jul", valor: 18200 },
-  { mes: "Ago", valor: 20100 },
-  { mes: "Set", valor: 22400 },
-  { mes: "Out", valor: 24900 },
-  { mes: "Nov", valor: 27300 },
-  { mes: "Dez", valor: 29050 },
-];
-
 export const metricas = {
   seguidores: [4120, 4260, 4390, 4580, 4710, 4895],
   alcance: 38400,

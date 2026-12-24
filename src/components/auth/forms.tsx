@@ -165,14 +165,23 @@ export function FormCriarOrganizacao() {
 export function FormEsqueciSenha() {
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setErro(null);
     setEnviando(true);
-    await authClient.requestPasswordReset({
-      email: String(new FormData(e.currentTarget).get("email")),
-      redirectTo: "/redefinir-senha",
-    });
+    const { error } = await authClient
+      .requestPasswordReset({
+        email: String(new FormData(e.currentTarget).get("email")),
+        redirectTo: "/redefinir-senha",
+      })
+      .catch(() => ({ error: { message: "Sem conexão. Tente novamente." } }));
+    if (error) {
+      setErro(mensagemDeErro(error));
+      setEnviando(false);
+      return;
+    }
     // Mesma resposta exista ou não a conta, para não revelar quem é cliente
     setEnviado(true);
     setEnviando(false);
@@ -181,12 +190,13 @@ export function FormEsqueciSenha() {
   if (enviado)
     return (
       <Alerta tipo="ok">
-        Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Ele vale por 1 hora.
+        Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Ele vale por 1 hora. Se não chegar em alguns minutos, olhe também o spam.
       </Alerta>
     );
 
   return (
     <form onSubmit={enviar} className="space-y-4">
+      {erro && <Alerta>{erro}</Alerta>}
       <div>
         <Label>E-mail da conta</Label>
         <Input name="email" type="email" required autoComplete="email" autoFocus />
