@@ -4,11 +4,18 @@ import { db } from "@/db";
 import { arquivos, assinaturas, clientes, conteudos, member, organization, session, user } from "@/db/schema";
 import type { AssinaturaVista } from "@/lib/planos";
 
-/** Dono do sistema: contas listadas em DONO_EMAILS. Sem a variável, ninguém entra no painel. */
-export function ehDono(email: string) {
-  const donos = (process.env.DONO_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+export function emailDeDono(email: string) {
+  // Aceita o valor colado com aspas, espaços, ponto e vírgula ou uma conta por linha
+  const donos: string[] = (process.env.DONO_EMAILS ?? "").toLowerCase().match(/[^\s,;"'<>]+@[^\s,;"'<>]+/g) ?? [];
   return donos.includes(email.trim().toLowerCase());
 }
+
+/**
+ * Dono do sistema: e-mail em DONO_EMAILS e conta confirmada. O cadastro comum não confirma
+ * e-mail, então só saber o endereço do dono não dá acesso: a confirmação vem do código
+ * secreto digitado em /dono (ver acesso-dono.ts).
+ */
+export const ehDono = (u: { email: string; verificado: boolean }) => u.verificado && emailDeDono(u.email);
 
 export type AgenciaNoPainel = {
   id: string;

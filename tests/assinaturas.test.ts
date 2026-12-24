@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, pool } from "@/db";
-import { organization } from "@/db/schema";
+import { clientes, organization } from "@/db/schema";
 import { comOrganizacao } from "@/db/tenant";
 import { proximoVencimento, situacaoDoPlano, valorMensal, type AssinaturaVista } from "@/lib/planos";
-import { assinaturaDe, desfazerPagamento, pagamentosDe, registrarPagamento, salvarPlano } from "@/server/assinaturas";
+import { assinaturaDe, desfazerPagamento, excluirAgenciaVazia, pagamentosDe, registrarPagamento, salvarPlano } from "@/server/assinaturas";
+import { criarCliente } from "@/server/clientes";
 import { ErroRegra } from "@/server/conteudos";
 
 let org: string, outra: string;
@@ -50,6 +51,16 @@ it("registra e desfaz pagamentos sem mexer em outra agência", async () => {
   expect((await assinaturaDe(org))?.pagoAte).toBeNull();
   expect((await assinaturaDe(outra))?.pagoAte).toBeNull();
   await expect(salvarPlano("x", { ...base, cancelada: false })).rejects.toBeInstanceOf(ErroRegra);
+});
+
+it("só exclui agência vazia, com o nome certo", async () => {
+  const [vazia] = await db.insert(organization).values({ name: "Teste", slug: crypto.randomUUID(), createdAt: new Date() }).returning();
+  const c = await criarCliente({ organizationId: vazia.id, userId: null as never, papel: "owner" }, { empresa: "Café" });
+  await expect(excluirAgenciaVazia(vazia.id, "Teste")).rejects.toThrow(/vazia/);
+  await comOrganizacao(vazia.id, (tx) => tx.delete(clientes).where(eq(clientes.id, c.id)));
+  await expect(excluirAgenciaVazia(vazia.id, "teste")).rejects.toThrow(/nome digitado/);
+  await excluirAgenciaVazia(vazia.id, " Teste ");
+  expect((await db.select().from(organization)).map((o) => o.id).sort()).toEqual([org, outra].sort());
 });
 
 it("o papel das agências não lê nem grava assinaturas", async () => {

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { db, pool } from "@/db";
 import { arquivos, clientes, conteudos, member, organization, session, user, verification } from "@/db/schema";
 import { comOrganizacao } from "@/db/tenant";
+import { criarAcessoDoDono } from "@/server/acesso-dono";
 import { criarCliente, type Ator } from "@/server/clientes";
 import { agenciasDoPainel, ehDono, novasPorMes } from "@/server/dono";
 import { htmlDoEmail } from "@/server/email";
@@ -32,11 +33,50 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
-it("só entra no painel quem está em DONO_EMAILS", () => {
+const CODIGO = "um-codigo-bem-longo";
+const dono = (email: string, verificado = true) => ehDono({ email, verificado });
+
+it("só é dono quem está em DONO_EMAILS e confirmou a conta", () => {
   delete process.env.DONO_EMAILS;
-  expect([ehDono("a@x.com"), ehDono("")]).toEqual([false, false]);
+  expect([dono("a@x.com"), dono("")]).toEqual([false, false]);
   process.env.DONO_EMAILS = " Dono@x.com, outro@x.com,";
-  expect([ehDono("dono@X.com"), ehDono("outro@x.com"), ehDono("a@x.com"), ehDono("")]).toEqual([true, true, false, false]);
+  expect([dono("dono@X.com"), dono("outro@x.com"), dono("a@x.com"), dono(""), dono("dono@x.com", false)]).toEqual([true, true, false, false, false]);
+  process.env.DONO_EMAILS = '"Dono@x.com"; outro@x.com\n';
+  expect([dono("dono@x.com"), dono("outro@x.com"), dono("no@x.com"), dono("")]).toEqual([true, true, false, false]);
+});
+
+it("o acesso do dono exige o código, não precisa de agência e recupera a conta", async () => {
+  const criarAcesso = (codigo: string, senha = "senha-do-dono", email = "dono@teste.dev") => criarAcessoDoDono({ nome: "Dono", email, senha, codigo });
+  const donoNoBanco = async () => (await db.select().from(user).where(eq(user.email, "dono@teste.dev")))[0];
+
+  // Conta feita por outra pessoa antes de o e-mail virar dono: continua sem acesso
+  delete process.env.DONO_EMAILS;
+  await auth.api.signUpEmail({ body: { name: "Intruso", email: "dono@teste.dev", password: "senha-do-intruso" } });
+  process.env.DONO_EMAILS = "dono@teste.dev,socio@teste.dev";
+  expect((await donoNoBanco()).emailVerified).toBe(false);
+  await expect(auth.api.signUpEmail({ body: { name: "X", email: "Socio@teste.dev", password: "senha-qualquer" } })).rejects.toThrow(/Não foi possível/);
+
+  delete process.env.DONO_CODIGO;
+  await expect(criarAcesso("")).rejects.toThrow(/desligada/);
+  process.env.DONO_CODIGO = "curto";
+  await expect(criarAcesso("curto")).rejects.toThrow(/desligada/);
+  process.env.DONO_CODIGO = CODIGO;
+  await expect(criarAcesso("errado")).rejects.toThrow(/não conferem/);
+  await expect(criarAcesso(CODIGO, "senha-do-dono", "a@teste.dev")).rejects.toThrow(/não conferem/);
+
+  await criarAcesso(` ${CODIGO} `);
+  const u = await donoNoBanco();
+  expect(ehDono({ email: u.email, verificado: u.emailVerified })).toBe(true);
+  expect(await db.$count(session, eq(session.userId, u.id))).toBe(0);
+  await expect(auth.api.signInEmail({ body: { email: u.email, password: "senha-do-intruso" } })).rejects.toThrow();
+  await auth.api.signInEmail({ body: { email: u.email, password: "senha-do-dono" } });
+  await criarAcesso(CODIGO, "outra-senha-boa", "socio@teste.dev");
+  await auth.api.signInEmail({ body: { email: "socio@teste.dev", password: "outra-senha-boa" } });
+  expect((await agenciasDoPainel()).length).toBe(2);
+
+  for (let i = 0; i < 8; i++) await expect(criarAcesso("errado")).rejects.toThrow(/não conferem/);
+  await expect(criarAcesso(CODIGO)).rejects.toThrow(/Muitas tentativas/);
+  await db.delete(verification);
 });
 
 it("soma os números de cada agência separadamente", async () => {

@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { AlertCircle, Building2, HardDrive, TrendingUp, Users, Activity } from "lucide-react";
 import { BarChart } from "@/components/charts";
 import { Badge, Card, CardHeader, Empty, PageHeader, StatCard } from "@/components/ui";
 import { hojeSP } from "@/lib/conteudo-ui";
 import { nomeDoPlano, situacaoDoPlano, valorMensal } from "@/lib/planos";
 import { brlCentavos, dataCurta, espaco } from "@/lib/utils";
-import { obterContexto } from "@/server/contexto";
-import { agenciasDoPainel, diaSP, ehDono, novasPorMes } from "@/server/dono";
+import { exigirDono } from "@/server/contexto";
+import { agenciasDoPainel, diaSP, novasPorMes } from "@/server/dono";
 
 const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
 
 export default async function AdminPage() {
-  const ctx = await obterContexto();
-  if (!ehDono(ctx.usuario.email)) notFound();
+  await exigirDono();
 
   const hojeISO = hojeSP();
   const agencias = (await agenciasDoPainel()).map((a) => ({ ...a, situacao: situacaoDoPlano(a.assinatura, diaSP(a.desde), hojeISO) }));

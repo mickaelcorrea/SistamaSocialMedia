@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FormPagamento, FormPlano, Pagamentos } from "@/components/assinatura";
+import { ExcluirAgencia, FormPagamento, FormPlano, Pagamentos } from "@/components/assinatura";
 import { Badge, PageHeader } from "@/components/ui";
 import { hojeSP } from "@/lib/conteudo-ui";
 import { proximoVencimento, situacaoDoPlano } from "@/lib/planos";
 import { dataLonga } from "@/lib/utils";
 import { assinaturaDe, pagamentosDe } from "@/server/assinaturas";
-import { obterContexto } from "@/server/contexto";
-import { agenciaDoPainel, diaSP, ehDono } from "@/server/dono";
+import { exigirDono } from "@/server/contexto";
+import { agenciaDoPainel, diaSP } from "@/server/dono";
 
 export default async function AgenciaPage({ params }: PageProps<"/admin/[id]">) {
-  const ctx = await obterContexto();
-  if (!ehDono(ctx.usuario.email)) notFound();
+  await exigirDono();
   const agencia = await agenciaDoPainel((await params).id);
   if (!agencia) notFound();
   const [assinatura, pagamentos] = await Promise.all([assinaturaDe(agencia.id), pagamentosDe(agencia.id)]);
@@ -35,6 +34,7 @@ export default async function AgenciaPage({ params }: PageProps<"/admin/[id]">) 
           />
         )}
         {pagamentos.length > 0 && <Pagamentos id={agencia.id} lista={pagamentos.map(({ id, valorCentavos, pagoEm, ate }) => ({ id, valorCentavos, pagoEm, ate }))} />}
+        {pagamentos.length === 0 && <ExcluirAgencia id={agencia.id} nome={agencia.nome} />}
       </div>
     </>
   );
