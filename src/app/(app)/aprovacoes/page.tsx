@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge, Card, CardHeader, ClienteLogo, PageHeader } from "@/components/ui";
 import { GerenciarLinks } from "@/components/conteudos/links";
+import { FiltroHistorico } from "@/components/conteudos/filtro-historico";
 import { NovaVisita } from "@/components/nova-visita";
 import { BotaoWhats, ComWhats } from "@/components/conteudos/whatsapp";
 import { obterContexto } from "@/server/contexto";
@@ -13,15 +14,27 @@ import { dataCurta, diffDias } from "@/lib/utils";
 const quando = (d: Date) =>
   d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
-export default async function AprovacoesPage() {
-  const ctx = await obterContexto();
+const POR_PAGINA = 30;
+
+export default async function AprovacoesPage({ searchParams }: PageProps<"/aprovacoes">) {
+  const [ctx, sp] = await Promise.all([obterContexto(), searchParams]);
+  const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
+  const filtroHist = { cliente: s("h_cliente"), decisao: s("h_decisao"), origem: s("h_origem"), dias: s("h_dias"), q: s("h_q") };
+  const limite = Math.min(Math.max(Number(s("h_limite")) || POR_PAGINA, POR_PAGINA), 300);
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
-  const [todos, links, decisoes, clientes] = await Promise.all([
+  const [todos, links, decisoesMais, clientes] = await Promise.all([
     listarConteudos(ator),
     listarLinks(ator),
-    listarDecisoes(ator, 30),
+    listarDecisoes(ator, {
+      clienteId: filtroHist.cliente, decisao: filtroHist.decisao, origem: filtroHist.origem,
+      dias: Number(filtroHist.dias) || 0, busca: filtroHist.q, limite: limite + 1,
+    }),
     listarClientes(ator),
   ]);
+  const temMais = decisoesMais.length > limite;
+  const decisoes = decisoesMais.slice(0, limite);
+  const filtrando = Object.values(filtroHist).some(Boolean);
+  const maisHref = `/aprovacoes?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filtroHist).filter(([, v]) => v).map(([k, v]) => [`h_${k}`, v])), h_limite: String(limite + POR_PAGINA) })}#historico`;
   const aguardando = todos.filter((c) => c.status === "aguardando");
   const alteracao = todos.filter((c) => c.status === "alteracao");
   const naoEnviados = todos
@@ -112,16 +125,23 @@ export default async function AprovacoesPage() {
           links={links.map(({ l, cliente, telefone, responsavel }) => ({ id: l.id, token: l.token, cliente, telefone, responsavel, pendentes: aguardando.filter((c) => c.clienteId === l.clienteId).length, expira: l.expiraEm.toISOString().slice(0, 10) }))}
         />
 
-        <Card className="xl:col-span-3">
-          <CardHeader title="Histórico de decisões" sub="Quem decidiu, quando e sobre qual versão" />
+        <Card className="scroll-mt-6 xl:col-span-3" id="historico">
+          <CardHeader
+            title="Histórico de decisões"
+            sub={`Quem decidiu, quando e sobre qual versão${decisoes.length ? ` · ${decisoes.length}${temMais ? "+" : ""} ${decisoes.length === 1 ? "decisão" : "decisões"}` : ""}`}
+          />
+          <FiltroHistorico clientes={clientes.map((c) => ({ id: c.id, nome: c.empresa }))} atual={filtroHist} />
           {decisoes.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-zinc-500">Nenhuma decisão registrada ainda.</p>
+            <p className="px-5 py-8 text-center text-sm text-zinc-500">
+              {filtrando ? "Nenhuma decisão com esses filtros." : "Nenhuma decisão registrada ainda."}
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-zinc-500">
                   <tr className="border-b border-zinc-100 dark:border-zinc-800">
                     <th className="px-5 py-2 font-medium">Quem</th>
+                    <th className="px-5 py-2 font-medium">Cliente</th>
                     <th className="px-5 py-2 font-medium">Conteúdo</th>
                     <th className="px-5 py-2 font-medium">Decisão</th>
                     <th className="px-5 py-2 font-medium">Versão</th>
@@ -129,11 +149,16 @@ export default async function AprovacoesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {decisoes.map(({ d, titulo, cliente }) => (
+                  {decisoes.map(({ d, titulo, cliente, clienteCor }) => (
                     <tr key={d.id}>
                       <td className="px-5 py-3">
                         {d.nome}
-                        <span className="block text-xs text-zinc-500">{d.origem === "link" ? cliente : "Equipe"}</span>
+                        <span className="block text-xs text-zinc-500">{d.origem === "link" ? "Cliente" : "Equipe"}</span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <ClienteLogo nome={cliente} cor={clienteCor} size="sm" /> {cliente}
+                        </span>
                       </td>
                       <td className="px-5 py-3">
                         <Link href={`/conteudos/${d.conteudoId}`} className="hover:text-vinho">{titulo}</Link>
@@ -150,6 +175,11 @@ export default async function AprovacoesPage() {
                   ))}
                 </tbody>
               </table>
+              {temMais && (
+                <div className="border-t border-zinc-100 p-3 text-center dark:border-zinc-800">
+                  <Link href={maisHref} scroll={false} className="text-sm font-medium text-vinho hover:underline dark:text-areia">Mostrar mais</Link>
+                </div>
+              )}
             </div>
           )}
         </Card>

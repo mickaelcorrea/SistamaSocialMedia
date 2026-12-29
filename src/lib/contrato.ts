@@ -1,4 +1,5 @@
-import { brlCentavos, dataLonga, diffDias } from "./utils";
+import { brlCentavos, dataLonga, diffDias, somaDias } from "./utils";
+import { diaNoMes, somaMeses } from "./financeiro";
 
 // Regras dos contratos que servem para o servidor e o navegador. Valores em centavos.
 
@@ -27,9 +28,41 @@ export const ROTULO: Record<StatusContrato, { label: string; cor: string }> = {
 
 export const PREENCHER = "[PREENCHER";
 
+/** Durações prontas do campo Prazo, em meses */
+export const PRAZOS_MESES = [3, 6, 12, 24] as const;
+export type Prazo = "indeterminado" | "data" | `${(typeof PRAZOS_MESES)[number]}`;
+
+/** Fim de um contrato de N meses: um dia antes do mesmo dia N meses depois (15/01 + 12 meses = 14/01) */
+export function fimDoPrazo(inicio: string, meses: number) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return "";
+  return somaDias(diaNoMes(somaMeses(inicio.slice(0, 7), meses), Number(inicio.slice(8))), -1);
+}
+
+/** Qual opção do campo Prazo corresponde a estas datas */
+export function prazoDe(inicio: string, fim: string): Prazo {
+  if (!fim) return "indeterminado";
+  const m = PRAZOS_MESES.find((n) => fimDoPrazo(inicio, n) === fim);
+  return m ? (String(m) as Prazo) : "data";
+}
+
+/** "12 meses (até 14 de janeiro de 2027)", "até 3 de maio de 2027" ou "Prazo indeterminado" */
+export function descreverPrazo(inicio: string, fim: string | null) {
+  if (!fim) return "Prazo indeterminado";
+  const p = prazoDe(inicio, fim);
+  return p === "data" ? `até ${dataLonga(fim)}` : `${p} meses (até ${dataLonga(fim)})`;
+}
+
 export type DadosModelo = {
   agencia: string; documentoAgencia?: string; empresa: string; responsavel: string; servicos: string[]; valorCentavos: number; dia: number | null; inicio: string; fim: string;
 };
+
+function clausulaPrazo(inicio: string, fim: string) {
+  const comeco = `Este contrato começa em ${inicio ? dataLonga(inicio) : "[PREENCHER: data de início]"}`;
+  if (!fim)
+    return `${comeco} e vale por prazo indeterminado: continua em vigor até que uma das partes o encerre como previsto na cláusula 6.`;
+  const p = inicio ? prazoDe(inicio, fim) : "data";
+  return `${comeco} e ${p === "data" ? "" : `tem prazo de ${p} meses, `}termina em ${dataLonga(fim)}. Ao fim do prazo, a renovação depende de novo acordo entre as partes.`;
+}
 
 export function modeloDeContrato(d: DadosModelo) {
   const servicos = d.servicos.length ? d.servicos.map((s) => `- ${s}`).join("\n") : "- [PREENCHER: serviços contratados]";
@@ -42,7 +75,7 @@ A contratada prestará ao contratante os seguintes serviços:
 ${servicos}
 
 3. PRAZO
-Este contrato começa em ${d.inicio ? dataLonga(d.inicio) : "[PREENCHER: data de início]"} e ${d.fim ? `termina em ${dataLonga(d.fim)}. A renovação depende de novo acordo entre as partes.` : "vale por prazo indeterminado."}
+${clausulaPrazo(d.inicio, d.fim)}
 
 4. VALOR E PAGAMENTO
 O contratante pagará ${d.valorCentavos ? brlCentavos(d.valorCentavos) : "[PREENCHER: valor]"} por mês, com vencimento todo dia ${d.dia ?? "[PREENCHER: dia]"}.

@@ -6,9 +6,10 @@ import { MessageCircle, RotateCcw } from "lucide-react";
 import { salvarContratoAction } from "@/app/(app)/contratos/actions";
 import { JanelaMensagem } from "@/components/conteudos/whatsapp";
 import { Button, Card, CardHeader, Input, Select, Textarea } from "@/components/ui";
-import { mensagemDeContrato, modeloDeContrato, PREENCHER, type EnvioContrato } from "@/lib/contrato";
+import { AVISO_DIAS, fimDoPrazo, mensagemDeContrato, modeloDeContrato, prazoDe, PRAZOS_MESES, PREENCHER, type EnvioContrato, type Prazo } from "@/lib/contrato";
 import { lerValor } from "@/lib/financeiro";
 import { usePronto } from "@/lib/formulario";
+import { dataLonga } from "@/lib/utils";
 
 export type ClienteContrato = { id: string; empresa: string; responsavel: string; valorCentavos: number; dia: number | null; servicos: string[] };
 export type ValoresContrato = { clienteId: string; titulo: string; inicio: string; fim: string; valorCentavos: number; texto: string };
@@ -32,6 +33,7 @@ export function EditorContrato({ id, valores, clientes, agencia, documentoAgenci
   const [v, setV] = useState({ ...valores, valor: emReais(valores.valorCentavos) });
   // null = o texto acompanha o modelo; depois que a pessoa escreve, o texto é dela
   const [proprio, setProprio] = useState<string | null>(valores.texto || null);
+  const [prazo, setPrazo] = useState<Prazo>(prazoDe(valores.inicio, valores.fim));
   const [erro, setErro] = useState<string>();
   const [aviso, setAviso] = useState(false);
   const [feito, setFeito] = useState<{ id: string; envio: EnvioContrato }>();
@@ -44,6 +46,17 @@ export function EditorContrato({ id, valores, clientes, agencia, documentoAgenci
     valorCentavos, dia: cliente?.dia ?? null, inicio: v.inicio, fim: v.fim,
   });
   const falta = texto.split(PREENCHER).length - 1;
+
+  // Com uma duração pronta, o término acompanha o início
+  function mudarInicio(inicio: string) {
+    setV({ ...v, inicio, fim: prazo === "indeterminado" || prazo === "data" ? v.fim : fimDoPrazo(inicio, Number(prazo)) });
+  }
+  function mudarPrazo(p: Prazo) {
+    setPrazo(p);
+    if (p === "indeterminado") setV({ ...v, fim: "" });
+    else if (p !== "data") setV({ ...v, fim: fimDoPrazo(v.inicio, Number(p)) });
+    else if (!v.fim) setV({ ...v, fim: fimDoPrazo(v.inicio, 12) });
+  }
 
   function escolherCliente(clienteId: string) {
     const c = clientes.find((x) => x.id === clienteId);
@@ -77,8 +90,25 @@ export function EditorContrato({ id, valores, clientes, agencia, documentoAgenci
             </Select>
           </label>
           <label className={campo}>Título<Input required minLength={2} maxLength={160} value={v.titulo} onChange={(e) => setV({ ...v, titulo: e.target.value })} /></label>
-          <label className={campo}>Início<Input type="date" required value={v.inicio} onChange={(e) => setV({ ...v, inicio: e.target.value })} /></label>
-          <label className={campo}>Término (vazio = prazo indeterminado)<Input type="date" value={v.fim} onChange={(e) => setV({ ...v, fim: e.target.value })} /></label>
+          <label className={campo}>Início<Input type="date" required value={v.inicio} onChange={(e) => mudarInicio(e.target.value)} /></label>
+          <div className={campo}>
+            <label htmlFor="prazo-contrato">Prazo</label>
+            <div className="flex gap-2">
+              <Select id="prazo-contrato" value={prazo} onChange={(e) => mudarPrazo(e.target.value as Prazo)} className="min-w-0 flex-1">
+                {PRAZOS_MESES.map((m) => <option key={m} value={m}>{m} meses</option>)}
+                <option value="data">Até uma data</option>
+                <option value="indeterminado">Indeterminado</option>
+              </Select>
+              {prazo === "data" && (
+                <Input type="date" aria-label="Término" required min={v.inicio || undefined} value={v.fim} onChange={(e) => setV({ ...v, fim: e.target.value })} className="min-w-0 flex-1" />
+              )}
+            </div>
+            <p className="text-xs text-zinc-500">
+              {prazo === "indeterminado"
+                ? "Sem data para acabar. Vale até uma das partes encerrar, com 30 dias de aviso."
+                : v.fim ? `Termina em ${dataLonga(v.fim)}. O sistema avisa ${AVISO_DIAS} dias antes.` : "Escolha a data de início."}
+            </p>
+          </div>
           <label className={campo}>Valor mensal (R$)<Input inputMode="decimal" value={v.valor} onChange={(e) => setV({ ...v, valor: e.target.value })} placeholder="1800,00" /></label>
         </div>
       </Card>

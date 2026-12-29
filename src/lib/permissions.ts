@@ -16,6 +16,8 @@ export const statements = {
   proposta: ["read", "create", "update", "delete"],
   contrato: ["read", "create", "update", "delete"],
   relatorio: ["read", "update"],
+  // Usuário e senha das redes do cliente: read = ver a senha, update = cadastrar e alterar
+  acesso: ["read", "update"],
 } as const;
 
 const TUDO = {
@@ -29,6 +31,7 @@ const TUDO = {
   proposta: ["read", "create", "update", "delete"],
   contrato: ["read", "create", "update", "delete"],
   relatorio: ["read", "update"],
+  acesso: ["read", "update"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -44,6 +47,7 @@ export const editor = ac.newRole({
   tarefa: ["read", "create", "update", "delete"],
   arquivo: ["read", "create", "delete"],
   relatorio: ["read", "update"],
+  acesso: ["read"],
 });
 
 // Designer trabalha nas peças (edita e marca checklist), mas não cria nem apaga
@@ -63,6 +67,7 @@ export const atendimento = ac.newRole({
   relatorio: ["read", "update"],
   proposta: ["read", "create", "update"],
   contrato: ["read", "create", "update"],
+  acesso: ["read", "update"],
 });
 
 export const roles = { owner, admin, editor, designer, atendimento };

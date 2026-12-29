@@ -420,5 +420,30 @@ export const pagamentosAssinatura = pgTable(
   (t) => [index("pagamentos_assinatura_org_idx").on(t.organizationId, t.createdAt)],
 );
 
+/*
+  Acessos das redes sociais do cliente (usuário e senha).
+  A senha nunca é gravada em texto: fica criptografada com AES-256-GCM (src/server/cofre.ts)
+  e só é aberta quando alguém com permissão clica em "Mostrar" ou "Copiar".
+*/
+export const acessosCliente = pgTable(
+  "acessos_cliente",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    clienteId: uuid().notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    rede: text().notNull().default("instagram"),
+    usuario: text().notNull(),
+    senhaCifrada: text().notNull().default(""),
+    observacao: text().notNull().default(""),
+    atualizadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    // Último a ver a senha, para saber quem teve acesso
+    vistoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    vistoEm: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [index("acessos_cliente_idx").on(t.organizationId, t.clienteId)],
+);
+
 export type Conteudo = typeof conteudos.$inferSelect;
 export type Decisao = typeof decisoes.$inferSelect;

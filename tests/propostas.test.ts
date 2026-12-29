@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { db, pool } from "@/db";
+import { comOrganizacao } from "@/db/tenant";
 import { clientes, linksDocumento, member, organization, propostas, servicos, user } from "@/db/schema";
 import { hojeSP } from "@/lib/conteudo-ui";
 import { mensagemDeProposta, totais } from "@/lib/proposta";
@@ -68,7 +69,8 @@ it("vencida não pode ser enviada nem aceita", async () => {
   await expect(enviarProposta(A, p.id)).rejects.toThrow(/validade/);
   await atualizarProposta(A, p.id, base);
   const { token } = (await enviarProposta(A, p.id))!;
-  await db.execute(sql`UPDATE propostas SET validade = ${somaDias(hojeSP(), -1)} WHERE id = ${p.id}`);
+  // Pela organização: sem ela a política do banco não deixa alterar (a não ser como superusuário, como no CI)
+  await comOrganizacao(A.organizationId, (tx) => tx.execute(sql`UPDATE propostas SET validade = ${somaDias(hojeSP(), -1)} WHERE id = ${p.id}`));
   const d = (await propostaDoCliente(token))!;
   expect(d.vencida).toBe(true);
   await expect(responderProposta(token, { decisao: "aprovada", nome: "Ana", envio: d.envio })).rejects.toThrow(/validade/);

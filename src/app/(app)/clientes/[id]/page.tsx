@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, Phone, AtSign, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Mail, Phone, AtSign, Pencil, Plus, CalendarDays } from "lucide-react";
 import { Badge, Card, CardHeader, ClienteLogo, LinkButton } from "@/components/ui";
 import { Biblioteca } from "@/components/biblioteca";
 import { Tarefas } from "@/components/tarefas";
@@ -9,6 +9,9 @@ import { listarArquivos } from "@/server/biblioteca";
 import { listarMembros } from "@/server/membros";
 import { listarTarefas } from "@/server/tarefas";
 import { ExcluirCliente } from "@/components/clientes/excluir";
+import { Acessos } from "@/components/clientes/acessos";
+import { listarAcessos } from "@/server/acessos";
+import { cofreConfigurado } from "@/server/cofre";
 import { obterContexto } from "@/server/contexto";
 import { obterCliente } from "@/server/clientes";
 import { listarConteudos } from "@/server/conteudos";
@@ -25,11 +28,13 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
   const c = await obterCliente(ator, id);
   if (!c) notFound();
-  const [conteudos, tarefas, arquivos, membros] = await Promise.all([
+  const veAcessos = pode(ctx.papel, "acesso", "read");
+  const [conteudos, tarefas, arquivos, membros, acessos] = await Promise.all([
     listarConteudos(ator, { clienteId: c.id }),
     listarTarefas(ator, { clienteId: c.id }),
     listarArquivos(ator, { clienteId: c.id }),
     listarMembros(ctx.organizacao.id),
+    veAcessos ? listarAcessos(ator, c.id) : Promise.resolve([]),
   ]);
   const posts = conteudos.sort((a, b) => (b.data ?? "9999").localeCompare(a.data ?? "9999"));
 
@@ -67,6 +72,9 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            <LinkButton href={`/clientes/${c.id}/calendario`} variant="secondary">
+              <CalendarDays size={16} /> Calendário
+            </LinkButton>
             {pode(ctx.papel, "cliente", "update") && (
               <LinkButton href={`/clientes/${c.id}/editar`} variant="secondary">
                 <Pencil size={16} /> Editar
@@ -172,6 +180,18 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
         </div>
 
         <div className="min-w-0 space-y-6">
+          {veAcessos && (
+            <Card>
+              <CardHeader title="Acessos das redes" sub="Senhas guardadas com criptografia" />
+              <Acessos
+                clienteId={c.id}
+                acessos={acessos.map((a) => ({ id: a.id, rede: a.rede, usuario: a.usuario, observacao: a.observacao, temSenha: a.temSenha }))}
+                podeEditar={pode(ctx.papel, "acesso", "update")}
+                cofreOk={cofreConfigurado()}
+              />
+            </Card>
+          )}
+
           <Card>
             <CardHeader title="Contrato" />
             <div className="space-y-3 p-5 text-sm">

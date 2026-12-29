@@ -5,15 +5,13 @@ import { EditorContrato, type ValoresContrato } from "@/components/contratos/edi
 import { NovaVisita } from "@/components/nova-visita";
 import { Card, Empty, PageHeader } from "@/components/ui";
 import { hojeSP } from "@/lib/conteudo-ui";
-import { diaNoMes, somaMeses } from "@/lib/financeiro";
-import { pode } from "@/lib/permissions";
+import { fimDoPrazo, prazoDe } from "@/lib/contrato";
 import { somaDias } from "@/lib/utils";
+import { pode } from "@/lib/permissions";
 import { listarClientes } from "@/server/clientes";
 import { obterContexto } from "@/server/contexto";
 import { obterContrato } from "@/server/contratos";
 
-// Um ano menos um dia: de 15/01 a 14/01
-const umAnoDepois = (inicio: string) => somaDias(diaNoMes(somaMeses(inicio.slice(0, 7), 12), Number(inicio.slice(8))), -1);
 
 export default async function NovoContratoPage({ searchParams }: PageProps<"/contratos/novo">) {
   const ctx = await obterContexto();
@@ -28,7 +26,8 @@ export default async function NovoContratoPage({ searchParams }: PageProps<"/con
     clienteId: escolhido?.id ?? "",
     titulo: anterior?.titulo ?? "Prestação de serviços de redes sociais",
     inicio,
-    fim: umAnoDepois(inicio),
+    // Na renovação repete a duração do contrato anterior; senão, 12 meses
+    fim: fimDoPrazo(inicio, Number(anterior?.fim ? prazoDe(anterior.inicio, anterior.fim) : 12) || 12),
     valorCentavos: escolhido?.valorMensalCentavos ?? 0,
     // Na renovação o texto volta ao modelo, porque o antigo traz as datas e o valor que venceram
     texto: "",

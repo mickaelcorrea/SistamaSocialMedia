@@ -20,11 +20,13 @@ type Props = {
   semana: string; // domingo AAAA-MM-DD
   hoje: string;
   filtros: { clienteId: string; canal: string; status: string };
+  /** Calendário de um cliente só: sem o filtro de cliente e sem ?cliente= no endereço */
+  clienteFixo?: boolean;
   podeEditar: boolean;
   podeCriar: boolean;
 };
 
-export function Calendario({ itens, semData, clientes, vista, mes, semana, hoje, filtros, podeEditar, podeCriar }: Props) {
+export function Calendario({ itens, semData, clientes, vista, mes, semana, hoje, filtros, podeEditar, podeCriar, clienteFixo }: Props) {
   const router = useRouter();
   const path = usePathname();
   // Reagenda na hora; se o servidor recusar, volta sozinho para o estado real
@@ -46,7 +48,7 @@ export function Calendario({ itens, semData, clientes, vista, mes, semana, hoje,
 
   function irPara(mudancas: Record<string, string>) {
     const q = new URLSearchParams();
-    const atual = { vista, mes, semana, cliente: filtros.clienteId, canal: filtros.canal, status: filtros.status, ...mudancas };
+    const atual = { vista, mes, semana, cliente: clienteFixo ? "" : filtros.clienteId, canal: filtros.canal, status: filtros.status, ...mudancas };
     for (const [k, v] of Object.entries(atual)) if (v && !(k === "vista" && v === "mes")) q.set(k, v);
     if ((atual.vista ?? "mes") !== "semana") q.delete("semana");
     if (atual.vista === "semana") q.delete("mes");
@@ -173,10 +175,12 @@ export function Calendario({ itens, semData, clientes, vista, mes, semana, hoje,
           {carregando && <span className="ml-2 text-xs text-zinc-500">Atualizando…</span>}
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
-          <Select aria-label="Cliente" value={filtros.clienteId} onChange={(e) => irPara({ cliente: e.target.value })}>
-            <option value="">Todos os clientes</option>
-            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </Select>
+          {!clienteFixo && (
+            <Select aria-label="Cliente" value={filtros.clienteId} onChange={(e) => irPara({ cliente: e.target.value })}>
+              <option value="">Todos os clientes</option>
+              {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </Select>
+          )}
           <Select aria-label="Rede social" value={filtros.canal} onChange={(e) => irPara({ canal: e.target.value })}>
             <option value="">Todas as redes</option>
             {Object.entries(NOME_CANAL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

@@ -8,7 +8,8 @@ import { FolhaContrato } from "@/components/contratos/folha";
 import { NovaVisita } from "@/components/nova-visita";
 import { Badge, Card, CardHeader } from "@/components/ui";
 import { hojeSP } from "@/lib/conteudo-ui";
-import { diasParaAvisar, ROTULO, textoDoPrazo } from "@/lib/contrato";
+import { descreverPrazo, diasParaAvisar, ROTULO, textoDoPrazo } from "@/lib/contrato";
+import { dataLonga } from "@/lib/utils";
 import { pode } from "@/lib/permissions";
 import { arquivosConfigurados } from "@/server/arquivos";
 import { listarArquivos } from "@/server/biblioteca";
@@ -35,6 +36,7 @@ export default async function ContratoPage({ params }: PageProps<"/contratos/[id
         <Badge cor={ROTULO[c.status].cor}>{ROTULO[c.status].label}</Badge>
         {dias !== null && <Badge cor={dias < 0 ? "rose" : "amber"}>{textoDoPrazo(dias)}</Badge>}
         <Link href={`/clientes/${c.clienteId}`} className="text-sm font-medium text-brand-600 dark:text-brand-300">{c.empresa}</Link>
+        <span className="text-sm text-zinc-500">· desde {dataLonga(c.inicio)} · {descreverPrazo(c.inicio, c.fim)}</span>
       </div>
       <NovaVisita>
         <AcoesContrato key={c.status} id={c.id} status={c.status} podeEditar={podeEditar} podeExcluir={pode(ctx.papel, "contrato", "delete")} />

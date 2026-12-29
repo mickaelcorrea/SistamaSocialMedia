@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte, inArray, isNull, gt, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, ilike, inArray, isNull, gt, or, type SQL } from "drizzle-orm";
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/db";
@@ -356,15 +356,39 @@ export async function comentarInterno(ator: Ator, id: string, texto: string) {
   });
 }
 
-export async function listarDecisoes(ator: Ator, limite = 30) {
+export type FiltroDecisoes = {
+  clienteId?: string;
+  decisao?: string;
+  origem?: string;
+  /** Últimos N dias. 0 ou vazio = tudo */
+  dias?: number;
+  busca?: string;
+  limite?: number;
+};
+
+/** Histórico de decisões com filtros. Devolve uma linha a mais que o limite para saber se há mais. */
+export async function listarDecisoes(ator: Ator, f: FiltroDecisoes | number = {}) {
   exigir(ator, "read");
+  const filtro = typeof f === "number" ? { limite: f } : f;
+  const limite = Math.min(Math.max(filtro.limite ?? 30, 1), 500);
+  const conds: SQL[] = [];
+  if (filtro.clienteId && z.uuid().safeParse(filtro.clienteId).success) conds.push(eq(conteudos.clienteId, filtro.clienteId));
+  if (filtro.decisao === "aprovado" || filtro.decisao === "alteracao" || filtro.decisao === "reprovado") conds.push(eq(decisoes.decisao, filtro.decisao));
+  if (filtro.origem === "link" || filtro.origem === "equipe") conds.push(eq(decisoes.origem, filtro.origem));
+  if (filtro.dias && filtro.dias > 0) conds.push(gte(decisoes.createdAt, new Date(Date.now() - filtro.dias * 86_400_000)));
+  const busca = filtro.busca?.trim().slice(0, 100);
+  if (busca) {
+    const q = `%${busca.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+    conds.push(or(ilike(conteudos.titulo, q), ilike(decisoes.nome, q), ilike(decisoes.comentario, q))!);
+  }
   return comOrganizacao(ator.organizationId, (tx) =>
     tx
-      .select({ d: decisoes, titulo: conteudos.titulo, cliente: clientes.empresa })
+      .select({ d: decisoes, titulo: conteudos.titulo, cliente: clientes.empresa, clienteCor: clientes.cor })
       .from(decisoes)
       .innerJoin(conteudos, eq(conteudos.id, decisoes.conteudoId))
       .innerJoin(clientes, eq(clientes.id, conteudos.clienteId))
-      .orderBy(desc(decisoes.createdAt))
+      .where(conds.length ? and(...conds) : undefined)
+      .orderBy(desc(decisoes.createdAt), desc(decisoes.id))
       .limit(limite),
   );
 }

@@ -134,6 +134,20 @@
       "when": 1798145144915,
       "tag": "0018_rls_assinaturas",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798569356907,
+      "tag": "0019_acessos_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798569357488,
+      "tag": "0020_rls_acessos",
+      "breakpoints": true
     }
   ]
 }
