@@ -60,7 +60,7 @@ Enquanto não há um serviço de e-mail configurado, os e-mails (convite, redefi
 ## Publicação (Vercel + Neon)
 
 - `PUBLICAR.bat` roda os testes e publica com `vercel deploy --prod`. O build (`scripts/vercel-build.mjs`) aplica as migrations no banco de produção antes de compilar.
-- Variáveis na Vercel (ambiente Production): `DATABASE_URL` (Neon, URL com pooler), `BETTER_AUTH_SECRET` e `CREDENCIAIS_KEY` (guarda as senhas das redes dos clientes; gere com `openssl rand -base64 32` e não troque depois, senão as senhas salvas não abrem mais). `BETTER_AUTH_URL` só com domínio próprio.
+- Variáveis na Vercel (ambiente Production): `DATABASE_URL` (Neon, URL com pooler), `BETTER_AUTH_SECRET` e, opcional, `CREDENCIAIS_KEY` (chave das senhas das redes dos clientes; sem ela o sistema deriva uma do `BETTER_AUTH_SECRET`, então não troque o `BETTER_AUTH_SECRET` depois de guardar senhas. Se criar a `CREDENCIAIS_KEY` mais tarde, as senhas antigas continuam abrindo). `BETTER_AUTH_URL` só com domínio próprio.
 - E-mails (Resend): defina `RESEND_API_KEY` e `EMAIL_REMETENTE`. Sem eles, convites funcionam pelo link copiado na tela Equipe e a recuperação de senha fica desligada.
 - Painel do dono (`/admin`): defina `DONO_EMAILS` e `DONO_CODIGO` (12 letras ou mais) e crie o acesso em `/dono`, com o código. Não precisa de agência. O cadastro comum recusa os e-mails do dono, e uma conta só vira dono depois do código. Pode apagar `DONO_CODIGO` depois de usar. O painel usa o papel `pauta_painel`, que só lê contagens e tamanhos (`drizzle/0016_painel_dono.sql`).
 - Arquivos (Cloudflare R2): `Ferramentas/Configurar/Arquivos (Cloudflare R2).bat` cria o bucket `pauta-arquivos`, ajusta o CORS, testa e grava as chaves `R2_*`. O bucket é privado; envio e leitura usam endereços assinados que vencem. Sem as chaves, os anexos ficam desligados.
@@ -89,7 +89,7 @@ Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar da
 
 ## Acessos das redes dos clientes
 
-- Usuário e senha ficam na ficha do cliente. A senha é gravada criptografada (AES-256-GCM, chave `CREDENCIAIS_KEY`) e nunca vai para a página: só sai do servidor quando alguém clica em Mostrar ou Copiar, e o sistema registra quem foi o último a ver.
+- Usuário e senha ficam na ficha do cliente. A senha é gravada criptografada (AES-256-GCM, chave `CREDENCIAIS_KEY` ou, sem ela, uma derivada do `BETTER_AUTH_SECRET`) e nunca vai para a página: só sai do servidor quando alguém clica em Mostrar ou Copiar, e o sistema registra quem foi o último a ver.
 - Ver senha: dono, admin, editor e atendimento. Cadastrar e alterar: dono, admin e atendimento. Designer não vê.
 - A tabela tem o mesmo isolamento por agência das outras (RLS) e nunca aparece em links públicos nem no painel do dono.
 

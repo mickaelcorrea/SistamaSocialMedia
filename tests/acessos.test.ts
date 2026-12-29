@@ -34,6 +34,18 @@ it("criptografa e abre de volta, sem repetir o mesmo texto", () => {
   expect(() => decifrar([v, iv, tag, dados.slice(0, -2) + "AA"].join("."))).toThrow();
 });
 
+it("sem CREDENCIAIS_KEY usa a chave derivada, e as duas continuam abrindo", () => {
+  const antes = process.env.CREDENCIAIS_KEY;
+  delete process.env.CREDENCIAIS_KEY;
+  const semChave = cifrar("abc");
+  expect(semChave.startsWith("va.")).toBe(true);
+  process.env.CREDENCIAIS_KEY = antes;
+  const comChave = cifrar("def");
+  expect(comChave.startsWith("v1.")).toBe(true);
+  expect(decifrar(semChave)).toBe("abc");
+  expect(decifrar(comChave)).toBe("def");
+});
+
 it("guarda, lista sem a senha e revela só a pedido", async () => {
   const novo = (await salvarAcesso(A, cliA, null, { rede: "instagram", usuario: "@padaria", senha: "pao-quente-123" }))!;
   const [linha] = await comOrganizacao(A.organizationId, (tx) => tx.select().from(acessosCliente).where(eq(acessosCliente.id, novo.id)));

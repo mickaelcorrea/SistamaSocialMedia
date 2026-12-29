@@ -20,7 +20,7 @@ export function Acessos({ clienteId, acessos, podeEditar, cofreOk }: { clienteId
       {erro && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">{erro}</p>}
       {!cofreOk && (
         <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          Para guardar senhas, defina a variável CREDENCIAIS_KEY no servidor.
+          Para guardar senhas, defina a variável CREDENCIAIS_KEY ou BETTER_AUTH_SECRET no servidor.
         </p>
       )}
       <ul className="space-y-3">
