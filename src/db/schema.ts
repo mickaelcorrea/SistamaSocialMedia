@@ -21,6 +21,10 @@ export type Briefing = {
   diferenciais: string;
   concorrentes: string;
   pilares: string[];
+  // Perguntas que vieram depois: clientes antigos podem não ter
+  beneficios?: string;
+  cuidados?: string;
+  evitar?: string;
 };
 
 export const clientes = pgTable(
@@ -41,6 +45,9 @@ export const clientes = pgTable(
     vencimentoDia: integer(),
     // Valores em centavos para não ter erro de arredondamento
     valorMensalCentavos: integer().notNull().default(0),
+    // Cliente que paga com serviços (permuta) em vez de dinheiro
+    permuta: boolean().notNull().default(false),
+    permutaDescricao: text().notNull().default(""),
     servicos: text().array().notNull().default(sql`'{}'::text[]`),
     canais: text().array().notNull().default(sql`'{}'::text[]`),
     cor: text().notNull().default("bg-vinho"),
@@ -266,6 +273,9 @@ export const lancamentos = pgTable(
     pagoEm: date({ mode: "string" }),
     // "2026-12" quando nasceu da mensalidade do cliente
     mensalidadeMes: text(),
+    // Permuta: pago com serviço, não com dinheiro. O valor é o equivalente combinado e fica fora dos totais em dinheiro
+    permuta: boolean().notNull().default(false),
+    permutaDescricao: text().notNull().default(""),
     // Igual em todos os lançamentos criados juntos com "repetir"
     serie: uuid(),
     criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
@@ -376,6 +386,10 @@ export const metricas = pgTable(
     interacoes: integer(),
     visitasPerfil: integer(),
     cliquesLink: integer(),
+    // Contas que viram os conteúdos (Instagram: "visualizadores")
+    visualizadores: integer(),
+    visualizacoesSeguidores: integer(),
+    visualizacoesNaoSeguidores: integer(),
     analise: text().notNull().default(""),
     criadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -443,6 +457,36 @@ export const acessosCliente = pgTable(
     updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
   },
   (t) => [index("acessos_cliente_idx").on(t.organizationId, t.clienteId)],
+);
+
+/*
+  Bio do Instagram proposta pela agência. Uma por cliente; cada envio depois de mudar o texto
+  vira uma versão nova. O cliente aprova pelo mesmo link de aprovação dos conteúdos.
+*/
+export const STATUS_BIO = ["rascunho", "aguardando", "aprovado", "alteracao"] as const;
+export const biosInstagram = pgTable(
+  "bios_instagram",
+  {
+    id: uuid().default(sql`gen_random_uuid()`).primaryKey(),
+    organizationId: uuid().notNull().references(() => organization.id, { onDelete: "cascade" }),
+    clienteId: uuid().notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    nome: text().notNull().default(""),
+    categoria: text().notNull().default(""),
+    texto: text().notNull().default(""),
+    link: text().notNull().default(""),
+    status: text({ enum: STATUS_BIO }).notNull().default("rascunho"),
+    versao: integer().notNull().default(1),
+    // Última resposta do cliente
+    decisaoNome: text(),
+    decisaoComentario: text(),
+    decisaoVersao: integer(),
+    decididoEm: timestamp({ withTimezone: true }),
+    enviadoEm: timestamp({ withTimezone: true }),
+    atualizadoPor: uuid().references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [uniqueIndex("bios_instagram_cliente_idx").on(t.clienteId), index("bios_instagram_org_idx").on(t.organizationId)],
 );
 
 export type Conteudo = typeof conteudos.$inferSelect;

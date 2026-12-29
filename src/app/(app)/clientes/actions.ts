@@ -45,7 +45,12 @@ function lerFormulario(f: FormData): ClienteEntrada {
       diferenciais: String(f.get("diferenciais") ?? ""),
       concorrentes: String(f.get("concorrentes") ?? ""),
       pilares: lista(f.get("pilares"), /[,\n]/),
+      beneficios: String(f.get("beneficios") ?? ""),
+      cuidados: String(f.get("cuidados") ?? ""),
+      evitar: String(f.get("evitar") ?? ""),
     },
+    permuta: f.get("permuta") === "on",
+    permutaDescricao: String(f.get("permutaDescricao") ?? ""),
   };
 }
 

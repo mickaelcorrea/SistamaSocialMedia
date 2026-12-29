@@ -37,11 +37,18 @@ export type Situacao = "pago" | "atrasado" | "pendente";
 export const situacao = (l: { pagoEm: string | null; vencimento: string }, hoje: string): Situacao =>
   l.pagoEm ? "pago" : l.vencimento < hoje ? "atrasado" : "pendente";
 
-type ParaResumo = { tipo: Tipo; valorCentavos: number; vencimento: string; pagoEm: string | null };
+type ParaResumo = { tipo: Tipo; valorCentavos: number; vencimento: string; pagoEm: string | null; permuta?: boolean };
 
+/** Totais em dinheiro. Permutas ficam de fora e são somadas à parte (valor equivalente combinado). */
 export function resumir(lista: ParaResumo[], hoje: string) {
-  const r = { recebido: 0, aReceber: 0, atrasado: 0, qtdAtrasado: 0, pago: 0, aPagar: 0, resultado: 0 };
+  const r = { recebido: 0, aReceber: 0, atrasado: 0, qtdAtrasado: 0, pago: 0, aPagar: 0, resultado: 0, permutaReceita: 0, permutaDespesa: 0, qtdPermuta: 0 };
   for (const l of lista) {
+    if (l.permuta) {
+      if (l.tipo === "receita") r.permutaReceita += l.valorCentavos;
+      else r.permutaDespesa += l.valorCentavos;
+      r.qtdPermuta++;
+      continue;
+    }
     const s = situacao(l, hoje);
     if (l.tipo === "despesa") {
       r.resultado -= l.valorCentavos;
@@ -62,5 +69,5 @@ export function resumir(lista: ParaResumo[], hoje: string) {
 
 export type LancamentoVista = {
   id: string; tipo: Tipo; descricao: string; categoria: string; valorCentavos: number; vencimento: string; pagoEm: string | null;
-  clienteId: string | null; clienteNome: string | null; emSerie: boolean;
+  clienteId: string | null; clienteNome: string | null; emSerie: boolean; permuta: boolean; permutaDescricao: string;
 };

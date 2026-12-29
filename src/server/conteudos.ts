@@ -1,3 +1,4 @@
+import { bioAguardando } from "./bios";
 import { and, asc, desc, eq, gte, lte, ilike, inArray, isNull, gt, or, type SQL } from "drizzle-orm";
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -486,7 +487,7 @@ export async function revogarLink(ator: Ator, linkId: string) {
 
 // ------------------------------------------------------------------ página pública do cliente
 
-async function abrirLink(token: string) {
+export async function abrirLink(token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const [l] = await db.select().from(linksAprovacao).where(eq(linksAprovacao.token, token)).limit(1);
   if (!l || l.revogadoEm || l.expiraEm < new Date()) return null;
@@ -554,7 +555,8 @@ export async function paginaDoCliente(token: string) {
 
     return {
       agencia: org?.nome ?? "",
-      cliente: { nome: cli.empresa, responsavel: cli.responsavel, cor: cli.cor },
+      cliente: { nome: cli.empresa, responsavel: cli.responsavel, cor: cli.cor, instagram: cli.instagram },
+      bio: await bioAguardando(tx, cli.id),
       expiraEm: link.expiraEm.toISOString(),
       pecas,
       recentes: recentes.map((r) => ({ ...r, quando: r.quando.toISOString() })),

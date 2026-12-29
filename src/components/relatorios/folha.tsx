@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { LineChart } from "@/components/charts";
 import { NOME_CANAL } from "@/lib/conteudo-ui";
-import { engajamento, nomeDoMes, NUMEROS, variacao, type Relatorio } from "@/lib/relatorio";
+import { divisaoVisualizacoes, engajamento, nomeDoMes, NUMEROS, variacao, type Relatorio } from "@/lib/relatorio";
 import { cn, dataCurta } from "@/lib/utils";
 
 const n = (v: number) => v.toLocaleString("pt-BR");
@@ -14,6 +14,7 @@ export function FolhaRelatorio({ r }: { r: Relatorio }) {
   const taxa = engajamento(r.atual);
   if (taxa !== null) cartoes.splice(3, 0, { label: "Taxa de engajamento", valor: `${n(taxa)}%`, v: variacao(taxa, r.anterior && engajamento(r.anterior)) });
   const formatos = [...r.publicados.reduce((m, p) => m.set(p.formato, (m.get(p.formato) ?? 0) + 1), new Map<string, number>())];
+  const divisao = divisaoVisualizacoes(r.atual);
   const comGrafico = r.historico.length > 1 && r.historico.some((h) => h.seguidores > 0);
 
   return (
@@ -39,6 +40,19 @@ export function FolhaRelatorio({ r }: { r: Relatorio }) {
               </div>
             ))}
           </dl>
+        </Secao>
+      )}
+      {divisao && (
+        <Secao titulo="De onde vieram as visualizações">
+          <div className="flex h-3 overflow-hidden rounded-full bg-zinc-100 print:break-inside-avoid" role="img" aria-label={`${n(divisao.seguidores)}% de seguidores e ${n(divisao.naoSeguidores)}% de não seguidores`}>
+            <div className="bg-vinho" style={{ width: `${divisao.seguidores}%` }} />
+            <div className="bg-areia" style={{ width: `${divisao.naoSeguidores}%` }} />
+          </div>
+          <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+            <span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-vinho" /> Seguidores: <strong>{n(divisao.seguidores)}%</strong></span>
+            <span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-areia" /> Não seguidores: <strong>{n(divisao.naoSeguidores)}%</strong></span>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">{n(divisao.total)} visualizações no mês. Quanto mais de não seguidores, mais o perfil está chegando em gente nova.</p>
         </Secao>
       )}
       {comGrafico && (

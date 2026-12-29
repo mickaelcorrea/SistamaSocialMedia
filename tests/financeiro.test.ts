@@ -33,7 +33,9 @@ it("contas de mês, dia e valor", () => {
     { tipo: "receita", valorCentavos: 500, vencimento: "2026-12-01", pagoEm: null },
     { tipo: "receita", valorCentavos: 300, vencimento: HOJE, pagoEm: null },
     { tipo: "despesa", valorCentavos: 200, vencimento: HOJE, pagoEm: null },
-  ], HOJE)).toEqual({ recebido: 1000, aReceber: 300, atrasado: 500, qtdAtrasado: 1, pago: 0, aPagar: 200, resultado: 1600 });
+    { tipo: "receita", valorCentavos: 9000, vencimento: HOJE, pagoEm: null, permuta: true },
+    { tipo: "despesa", valorCentavos: 700, vencimento: HOJE, pagoEm: HOJE, permuta: true },
+  ], HOJE)).toEqual({ recebido: 1000, aReceber: 300, atrasado: 500, qtdAtrasado: 1, pago: 0, aPagar: 200, resultado: 1600, permutaReceita: 9000, permutaDespesa: 700, qtdPermuta: 2 });
 });
 
 describe("mensalidades", () => {
@@ -84,5 +86,34 @@ describe("lançamentos", () => {
     await expect(criarLancamento(A, { ...despesa, clienteId: cliB.id })).rejects.toThrow();
     for (const papel of ["editor", "designer", "atendimento"])
       await expect(listarLancamentos({ ...A, papel }, "2027-01", HOJE)).rejects.toBeInstanceOf(SemPermissao);
+  });
+});
+
+describe("permuta", () => {
+  it("guarda o que é trocado, fica fora do dinheiro e a mensalidade de cliente em permuta já nasce como permuta", async () => {
+    const l = await criarLancamento(A, {
+      tipo: "receita", descricao: "Jantar do restaurante", categoria: "Outras receitas", valor: 300, vencimento: "2027-03-05",
+      permuta: true, permutaDescricao: "Jantar para 2",
+    });
+    expect(l).toBeTruthy();
+    const { doMes } = await listarLancamentos(A, "2027-03", HOJE);
+    const achado = doMes.find((x) => x.descricao === "Jantar do restaurante")!;
+    expect([achado.permuta, achado.permutaDescricao]).toEqual([true, "Jantar para 2"]);
+    expect(resumir(doMes, HOJE)).toMatchObject({ aReceber: 0, resultado: 0, permutaReceita: 30000 });
+
+    // Sem permuta, a descrição é descartada
+    await atualizarLancamento(A, achado.id, {
+      tipo: "receita", descricao: "Jantar do restaurante", categoria: "Outras receitas", valor: 300, vencimento: "2027-03-05",
+      permuta: false, permutaDescricao: "sobrou",
+    });
+    const depois = (await listarLancamentos(A, "2027-03", HOJE)).doMes.find((x) => x.id === achado.id)!;
+    expect([depois.permuta, depois.permutaDescricao]).toEqual([false, ""]);
+
+    const cli = await criarCliente(A, { empresa: "Restaurante Permuta", valorMensal: 800, vencimentoDia: 5, permuta: true, permutaDescricao: "Almoços da equipe" });
+    expect(cli.permuta).toBe(true);
+    await lancarMensalidades(A, "2027-04");
+    const mens = (await listarLancamentos(A, "2027-04", HOJE)).doMes.find((x) => x.clienteId === cli.id)!;
+    expect(mens).toMatchObject({ permuta: true, permutaDescricao: "Almoços da equipe", valorCentavos: 80000 });
+    expect(mens.descricao.startsWith("Permuta 04/2027")).toBe(true);
   });
 });

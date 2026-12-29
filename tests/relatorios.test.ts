@@ -3,13 +3,16 @@ import { sql } from "drizzle-orm";
 import { db, pool } from "@/db";
 import { clientes, conteudos, linksDocumento, member, metricas, organization, user } from "@/db/schema";
 import { comOrganizacao } from "@/db/tenant";
-import { engajamento, lerNumero, variacao } from "@/lib/relatorio";
+import { divisaoVisualizacoes, engajamento, lerNumero, variacao } from "@/lib/relatorio";
 import { criarCliente, SemPermissao, type Ator } from "@/server/clientes";
 import { ErroRegra } from "@/server/conteudos";
 import { enviarRelatorio, obterRelatorio, relatorioDoCliente, salvarMetricas } from "@/server/relatorios";
 
 let A: Ator, B: Ator, cliA: string, cliB: string;
-const dados = { seguidores: 1100, alcance: 5000, interacoes: 250, visitasPerfil: null, cliquesLink: 0, analise: "Bom mês." };
+const dados = {
+  seguidores: 1100, alcance: 5000, interacoes: 250, visitasPerfil: null, cliquesLink: 0,
+  visualizadores: 3200, visualizacoesSeguidores: 4100, visualizacoesNaoSeguidores: 5900, analise: "Bom mês.",
+};
 
 async function agencia(nome: string): Promise<Ator> {
   const [o] = await db.insert(organization).values({ name: nome, slug: `${nome}-${crypto.randomUUID()}`, createdAt: new Date() }).returning();
@@ -30,6 +33,8 @@ it("lê números e calcula variações", () => {
   expect([variacao(110, 100), variacao(90, 100), variacao(5, 0), variacao(null, 5)]).toEqual([10, -10, null, null]);
   expect(engajamento(dados)).toBe(5);
   expect(engajamento({ ...dados, alcance: 0 })).toBeNull();
+  expect(divisaoVisualizacoes(dados)).toEqual({ total: 10000, seguidores: 41, naoSeguidores: 59 });
+  expect(divisaoVisualizacoes({ ...dados, visualizacoesNaoSeguidores: null })).toBeNull();
 });
 
 it("monta o relatório com o mês anterior e só o que foi publicado no mês", async () => {
@@ -46,6 +51,7 @@ it("monta o relatório com o mês anterior e só o que foi publicado no mês", a
   const r = (await obterRelatorio(A, cliA, "2026-11"))!;
   expect(r.publicados.map((p) => p.titulo)).toEqual(["No mês"]);
   expect([r.atual.seguidores, r.anterior?.seguidores, r.atual.visitasPerfil, r.atual.cliquesLink]).toEqual([1100, 1000, null, 0]);
+  expect([r.atual.visualizadores, r.atual.visualizacoesSeguidores, r.atual.visualizacoesNaoSeguidores]).toEqual([3200, 4100, 5900]);
   expect(r.historico).toEqual([{ mes: "2026-10", seguidores: 1000 }, { mes: "2026-11", seguidores: 1100 }]);
 
   const { token } = await enviarRelatorio(A, cliA, "2026-11", dados);

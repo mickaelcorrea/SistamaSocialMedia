@@ -39,10 +39,15 @@ export const clienteSchema = z.object({
       objetivos: texto(1000),
       tomDeVoz: texto(500),
       diferenciais: texto(1000),
-      concorrentes: texto(500),
+      concorrentes: texto(1000),
       pilares: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+      beneficios: texto(1000),
+      cuidados: texto(1500),
+      evitar: texto(1500),
     })
-    .default({ publico: "", objetivos: "", tomDeVoz: "", diferenciais: "", concorrentes: "", pilares: [] }),
+    .default({ publico: "", objetivos: "", tomDeVoz: "", diferenciais: "", concorrentes: "", pilares: [], beneficios: "", cuidados: "", evitar: "" }),
+  permuta: z.boolean().default(false),
+  permutaDescricao: texto(300),
 });
 
 export type ClienteEntrada = z.input<typeof clienteSchema>;
@@ -61,6 +66,8 @@ function paraBanco(d: z.output<typeof clienteSchema>) {
     inicio: d.inicio || null,
     vencimentoDia: d.vencimentoDia ?? null,
     valorMensalCentavos: Math.round(d.valorMensal * 100),
+    permuta: d.permuta,
+    permutaDescricao: d.permuta ? d.permutaDescricao : "",
     servicos: d.servicos,
     canais: d.canais,
     paleta: d.paleta,

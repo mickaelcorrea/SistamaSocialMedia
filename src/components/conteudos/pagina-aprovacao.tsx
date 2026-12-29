@@ -4,7 +4,9 @@ import { useActionState, useState, useSyncExternalStore } from "react";
 import { Check, MessageSquare, X, CalendarDays, ShieldCheck } from "lucide-react";
 import { ArtePreview, Badge, Button, Card, ClienteLogo, Input, Textarea } from "@/components/ui";
 import { enviarSemLimpar, usePronto } from "@/lib/formulario";
-import { decidir, type ResultadoDecisao } from "@/app/aprovar/[token]/actions";
+import { decidir, decidirBio, type ResultadoDecisao } from "@/app/aprovar/[token]/actions";
+import { BioPreview } from "@/components/bio-preview";
+import type { BioVista } from "@/lib/bio";
 import { NOME_CANAL, type ItemConteudo } from "@/lib/conteudo-ui";
 import type { PecaParaCliente } from "@/server/conteudos";
 import { cn, dataLonga } from "@/lib/utils";
@@ -12,7 +14,8 @@ import { Galeria } from "./galeria";
 
 type Dados = {
   agencia: string;
-  cliente: { nome: string; responsavel: string; cor: string };
+  cliente: { nome: string; responsavel: string; cor: string; instagram: string };
+  bio: (BioVista & { versao: number }) | null;
   expiraEm: string;
   pecas: PecaParaCliente[];
   recentes: { titulo: string; decisao: string; versao: number; quando: string; nome: string }[];
@@ -46,6 +49,7 @@ export function PaginaAprovacao({ token, dados }: { token: string; dados: Dados 
   }
 
   const n = dados.pecas.length;
+  const total = n + (dados.bio ? 1 : 0);
 
   return (
     <div className="min-h-screen bg-creme dark:bg-zinc-950">
@@ -64,7 +68,11 @@ export function PaginaAprovacao({ token, dados }: { token: string; dados: Dados 
 
       <main className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="text-2xl font-semibold tracking-tight">
-          {n > 0 ? `${n} conteúdo${n > 1 ? "s" : ""} aguardando sua aprovação` : "Nada aguardando aprovação agora"}
+          {total === 0
+            ? "Nada aguardando aprovação agora"
+            : n === 0
+              ? "A bio do Instagram aguarda sua aprovação"
+              : `${n} conteúdo${n > 1 ? "s" : ""}${dados.bio ? " e a bio do Instagram" : ""} aguardando sua aprovação`}
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
           Revise cada peça e aprove ou peça ajustes. Sua resposta fica registrada com seu nome, data, horário e versão.
@@ -78,6 +86,7 @@ export function PaginaAprovacao({ token, dados }: { token: string; dados: Dados 
         </div>
 
         <div className="mt-6 space-y-6">
+          {dados.bio && <BioParaAprovar key={dados.bio.versao} token={token} bio={dados.bio} cliente={dados.cliente} nome={nome} />}
           {dados.pecas.map((p) => (
             <Peca key={`${p.id}-${p.versao}`} token={token} peca={p} cor={dados.cliente.cor} nome={nome} />
           ))}
@@ -103,6 +112,70 @@ export function PaginaAprovacao({ token, dados }: { token: string; dados: Dados 
         <p className="mt-10 text-center text-xs text-zinc-400">Você só vê conteúdos de {dados.cliente.nome}. Feito com Pauta.</p>
       </main>
     </div>
+  );
+}
+
+function BioParaAprovar({ token, bio, cliente, nome }: { token: string; bio: BioVista & { versao: number }; cliente: Dados["cliente"]; nome: string }) {
+  const [estado, acao, enviando] = useActionState<ResultadoDecisao, FormData>(decidirBio.bind(null, token), undefined);
+  const pronto = usePronto();
+  const [pedindo, setPedindo] = useState(false);
+
+  if (estado?.ok) {
+    return (
+      <Card className="p-5">
+        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <Check size={16} className="mr-1 inline" /> Resposta sobre a bio do Instagram registrada (versão {bio.versao}). Obrigado!
+        </p>
+      </Card>
+    );
+  }
+  return (
+    <Card className="overflow-hidden">
+      <div className="grid md:grid-cols-2">
+        <div className="bg-zinc-100 p-5 dark:bg-zinc-800">
+          <BioPreview bio={bio} usuario={cliente.instagram} empresa={cliente.nome} cor={cliente.cor} />
+        </div>
+        <div className="flex flex-col p-5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+            <Badge>Bio</Badge>
+            <span>Instagram</span>
+            <span className="ml-auto">Versão {bio.versao}</span>
+          </div>
+          <h2 className="mt-3 text-lg font-semibold">Nova bio do seu Instagram</h2>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            A prévia mostra como o topo do seu perfil vai ficar. Os números de posts e seguidores não mudam; só o nome, a categoria, a bio e o link.
+          </p>
+          <form onSubmit={enviarSemLimpar(acao)} className="mt-auto pt-5">
+            <input type="hidden" name="versao" value={bio.versao} />
+            <input type="hidden" name="nome" value={nome} />
+            {estado?.erro && (
+              <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">{estado.erro}</p>
+            )}
+            {!pedindo ? (
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" name="decisao" value="aprovado" variant="success" disabled={enviando || !pronto}>
+                  <Check size={16} /> {enviando ? "Registrando…" : "Aprovar bio"}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setPedindo(true)}>
+                  <MessageSquare size={16} /> Pedir alteração
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400" htmlFor="c-bio">O que você gostaria de mudar na bio?</label>
+                <Textarea id="c-bio" name="comentario" rows={3} required autoFocus />
+                <input type="hidden" name="decisao" value="alteracao" />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button type="submit" disabled={enviando || !pronto}>{enviando ? "Enviando…" : "Enviar pedido de alteração"}</Button>
+                  <Button type="button" variant="ghost" onClick={() => setPedindo(false)}>Cancelar</Button>
+                </div>
+              </div>
+            )}
+            {!nome.trim() && <p className="mt-2 text-xs text-amber-700">Preencha seu nome acima antes de responder.</p>}
+          </form>
+        </div>
+      </div>
+    </Card>
   );
 }
 

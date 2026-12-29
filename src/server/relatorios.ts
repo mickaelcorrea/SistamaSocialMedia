@@ -6,13 +6,13 @@ import { clientes, conteudos, linksDocumento, metricas, organization } from "@/d
 import { comOrganizacao, type Tx } from "@/db/tenant";
 import { mesValido, somaMeses } from "@/lib/financeiro";
 import { pode } from "@/lib/permissions";
-import type { EnvioRelatorio, Numeros, Relatorio } from "@/lib/relatorio";
+import { NUMEROS, numerosVazios, type EnvioRelatorio, type Numero, type Numeros, type Relatorio } from "@/lib/relatorio";
 import { SemPermissao, type Ator } from "./clientes";
 import { ErroRegra } from "./conteudos";
 
 const numero = z.number().int().min(0).max(2_000_000_000, "Confira os números: algum está grande demais").nullable();
 const metricasSchema = z.object({
-  seguidores: numero, alcance: numero, interacoes: numero, visitasPerfil: numero, cliquesLink: numero,
+  ...(Object.fromEntries(NUMEROS.map(({ id }) => [id, numero.default(null)])) as Record<Numero, z.ZodDefault<typeof numero>>),
   analise: z.string().trim().max(5000, "Use no máximo 5000 caracteres na análise"),
 });
 export type MetricasEntrada = z.input<typeof metricasSchema>;
@@ -21,9 +21,7 @@ function exigir(ator: Ator, acao: "read" | "update") {
   if (!pode(ator.papel, "relatorio", acao)) throw new SemPermissao();
 }
 
-const soNumeros = (m: Numeros): Numeros => ({
-  seguidores: m.seguidores, alcance: m.alcance, interacoes: m.interacoes, visitasPerfil: m.visitasPerfil, cliquesLink: m.cliquesLink,
-});
+const soNumeros = (m: Numeros): Numeros => Object.fromEntries(NUMEROS.map(({ id }) => [id, m[id]])) as Numeros;
 
 const nomeDaAgencia = async (organizationId: string) =>
   (await db.select({ nome: organization.name }).from(organization).where(eq(organization.id, organizationId)).limit(1))[0]?.nome ?? "";
@@ -45,7 +43,7 @@ async function montar(tx: Tx, agencia: string, clienteId: string, mes: string): 
   const anterior = linhas.find((l) => l.mes === somaMeses(mes, -1));
   return {
     agencia, empresa: cli.empresa, mes,
-    atual: atual ? soNumeros(atual) : { seguidores: null, alcance: null, interacoes: null, visitasPerfil: null, cliquesLink: null },
+    atual: atual ? soNumeros(atual) : numerosVazios(),
     anterior: anterior ? soNumeros(anterior) : null,
     historico: linhas.flatMap((l) => (l.seguidores === null ? [] : [{ mes: l.mes, seguidores: l.seguidores }])),
     publicados: publicados.map((p) => ({ ...p, data: p.data! })),

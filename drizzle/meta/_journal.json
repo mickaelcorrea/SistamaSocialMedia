@@ -148,6 +148,20 @@
       "when": 1798569357488,
       "tag": "0020_rls_acessos",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798586155845,
+      "tag": "0021_bio_permuta_visualizacoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798586156653,
+      "tag": "0022_rls_bios",
+      "breakpoints": true
     }
   ]
 }

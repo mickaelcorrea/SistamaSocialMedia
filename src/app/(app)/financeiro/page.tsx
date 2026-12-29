@@ -44,12 +44,13 @@ export default async function FinanceiroPage({ searchParams }: PageProps<"/finan
   const vista = (l: (typeof doMes)[number]): LancamentoVista => ({
     id: l.id, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valorCentavos: l.valorCentavos, vencimento: l.vencimento,
     pagoEm: l.pagoEm, clienteId: l.clienteId, clienteNome: l.clienteNome, emSerie: !!l.serie,
+    permuta: l.permuta, permutaDescricao: l.permutaDescricao,
   });
   const opcoes = clientes.map((c) => ({ id: c.id, nome: c.empresa }));
 
   // Maiores clientes do mês; o resto vira "Outros"
   const porCliente = new Map<string, number>();
-  for (const l of doMes) if (l.tipo === "receita") porCliente.set(l.clienteNome ?? "Sem cliente", (porCliente.get(l.clienteNome ?? "Sem cliente") ?? 0) + l.valorCentavos);
+  for (const l of doMes) if (l.tipo === "receita" && !l.permuta) porCliente.set(l.clienteNome ?? "Sem cliente", (porCliente.get(l.clienteNome ?? "Sem cliente") ?? 0) + l.valorCentavos);
   const ordem = [...porCliente].sort((a, b) => b[1] - a[1]);
   const fatias = ordem.length > 6 ? [...ordem.slice(0, 5), ["Outros", ordem.slice(5).reduce((s, [, v]) => s + v, 0)] as [string, number]] : ordem;
 
@@ -79,6 +80,16 @@ export default async function FinanceiroPage({ searchParams }: PageProps<"/finan
         <StatCard label="Resultado previsto" valor={<Dinheiro v={brlCentavos(r.resultado)} />} detalhe={`${brlCentavos(r.pago + r.aPagar)} em despesas`} icon={<ArrowUpCircle size={18} />} />
       </div>
 
+      {r.qtdPermuta > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-lg border border-zinc-200 bg-[#fffdfa] px-4 py-2.5 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <span className="font-medium">Permutas no mês:</span>
+          {r.permutaReceita > 0 && <span>{brlCentavos(r.permutaReceita)} em serviços recebidos</span>}
+          {r.permutaReceita > 0 && r.permutaDespesa > 0 && <span className="text-zinc-400">·</span>}
+          {r.permutaDespesa > 0 && <span>{brlCentavos(r.permutaDespesa)} pagos com serviço</span>}
+          <span className="text-xs text-zinc-500">(valores equivalentes, fora dos totais acima)</span>
+        </p>
+      )}
+
       {pendentes.length > 0 && (
         <MensalidadesPendentes mes={mes} nomeMes={nomeDoMes(mes)} total={brlCentavos(pendentes.reduce((s, p) => s + p.valorCentavos, 0))} clientes={pendentes.map((p) => p.empresa)} />
       )}
@@ -98,7 +109,7 @@ export default async function FinanceiroPage({ searchParams }: PageProps<"/finan
           </Card>
         </div>
         <Card className="self-start">
-          <CardHeader title="Receita por cliente" sub="Lançada neste mês" />
+          <CardHeader title="Receita por cliente" sub="Em dinheiro, lançada neste mês" />
           {fatias.length === 0 ? <Empty>Nenhuma receita lançada.</Empty> : (
             <div className="p-5"><Donut partes={fatias.map(([label, valor], i) => ({ label, valor, cor: PALETA[i] }))} /></div>
           )}

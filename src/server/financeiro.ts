@@ -17,6 +17,8 @@ export const lancamentoSchema = z
     vencimento: z.iso.date("Informe a data de vencimento"),
     pagoEm: z.union([z.literal(""), z.iso.date("Data de pagamento inválida")]).default(""),
     clienteId: z.union([z.literal(""), z.uuid()]).default(""),
+    permuta: z.boolean().default(false),
+    permutaDescricao: z.string().trim().max(300, "Use no máximo 300 caracteres na permuta").default(""),
     // Só na criação: quantos meses seguidos lançar
     repetir: z.number().int().min(1).max(24).default(1),
   })
@@ -36,6 +38,7 @@ function paraBanco(d: z.output<typeof lancamentoSchema>) {
   return {
     tipo: d.tipo, descricao: d.descricao, categoria: d.categoria, valorCentavos: Math.round(d.valor * 100),
     vencimento: d.vencimento, pagoEm: d.pagoEm || null, clienteId: d.clienteId || null,
+    permuta: d.permuta, permutaDescricao: d.permuta ? d.permutaDescricao : "",
   };
 }
 
@@ -45,6 +48,7 @@ const buscar = (tx: Tx, onde: SQL | undefined) =>
       id: lancamentos.id, tipo: lancamentos.tipo, descricao: lancamentos.descricao, categoria: lancamentos.categoria,
       valorCentavos: lancamentos.valorCentavos, vencimento: lancamentos.vencimento, pagoEm: lancamentos.pagoEm,
       serie: lancamentos.serie, clienteId: lancamentos.clienteId, clienteNome: clientes.empresa,
+      permuta: lancamentos.permuta, permutaDescricao: lancamentos.permutaDescricao,
     })
     .from(lancamentos)
     .leftJoin(clientes, eq(clientes.id, lancamentos.clienteId))
@@ -64,7 +68,10 @@ export async function listarLancamentos(ator: Ator, mes: string, hoje: string) {
 
 async function pendentes(tx: Tx, mes: string) {
   const ativos = await tx
-    .select({ id: clientes.id, empresa: clientes.empresa, valorCentavos: clientes.valorMensalCentavos, dia: clientes.vencimentoDia })
+    .select({
+      id: clientes.id, empresa: clientes.empresa, valorCentavos: clientes.valorMensalCentavos, dia: clientes.vencimentoDia,
+      permuta: clientes.permuta, permutaDescricao: clientes.permutaDescricao,
+    })
     .from(clientes)
     .where(and(
       eq(clientes.status, "ativo"),
@@ -96,8 +103,9 @@ export async function lancarMensalidades(ator: Ator, mes: string) {
       .insert(lancamentos)
       .values(faltam.map((c) => ({
         organizationId: ator.organizationId, clienteId: c.id, tipo: "receita" as const, categoria: CATEGORIA_MENSALIDADE,
-        descricao: `Mensalidade ${m}/${a} · ${c.empresa}`.slice(0, 160), valorCentavos: c.valorCentavos,
+        descricao: `${c.permuta ? "Permuta" : "Mensalidade"} ${m}/${a} · ${c.empresa}`.slice(0, 160), valorCentavos: c.valorCentavos,
         vencimento: diaNoMes(mes, c.dia ?? DIA_PADRAO), mensalidadeMes: mes, criadoPor: ator.userId,
+        permuta: c.permuta, permutaDescricao: c.permutaDescricao,
       })))
       .onConflictDoNothing()
       .returning({ id: lancamentos.id });

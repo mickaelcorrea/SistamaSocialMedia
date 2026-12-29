@@ -38,7 +38,9 @@ export default async function EditarClientePage({ params }: PageProps<"/clientes
             servicos: c.servicos,
             canais: c.canais,
             paleta: c.paleta,
-            briefing: c.briefing,
+            briefing: { beneficios: "", cuidados: "", evitar: "", ...c.briefing },
+            permuta: c.permuta,
+            permutaDescricao: c.permutaDescricao,
           }}
         />
       </NovaVisita>

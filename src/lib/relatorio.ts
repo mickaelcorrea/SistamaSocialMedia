@@ -8,6 +8,9 @@ export const NUMEROS = [
   { id: "interacoes", label: "Interações", dica: "Curtidas, comentários, compartilhamentos e salvos" },
   { id: "visitasPerfil", label: "Visitas ao perfil", dica: "No mês" },
   { id: "cliquesLink", label: "Cliques no link", dica: "No mês" },
+  { id: "visualizadores", label: "Visualizadores", dica: "Contas que viram seus conteúdos no mês" },
+  { id: "visualizacoesSeguidores", label: "Visualizações de seguidores", dica: "Quantas visualizações vieram de quem já segue" },
+  { id: "visualizacoesNaoSeguidores", label: "Visualizações de não seguidores", dica: "Quantas vieram de quem ainda não segue" },
 ] as const;
 export type Numero = (typeof NUMEROS)[number]["id"];
 // null = não informado: não aparece no relatório
@@ -25,6 +28,16 @@ export function lerNumero(texto: string) {
 export function variacao(atual: number | null, anterior: number | null) {
   if (atual === null || !anterior) return null;
   return Math.round(((atual - anterior) / anterior) * 1000) / 10;
+}
+
+export const numerosVazios = () => Object.fromEntries(NUMEROS.map(({ id }) => [id, null])) as Numeros;
+
+/** Divisão das visualizações entre seguidores e não seguidores, em %; null sem os dois números */
+export function divisaoVisualizacoes(n: Numeros) {
+  const s = n.visualizacoesSeguidores, ns = n.visualizacoesNaoSeguidores;
+  if (s === null || ns === null || s + ns === 0) return null;
+  const pct = Math.round((s / (s + ns)) * 1000) / 10;
+  return { total: s + ns, seguidores: pct, naoSeguidores: Math.round((100 - pct) * 10) / 10 };
 }
 
 /** Interações sobre o alcance, em % */

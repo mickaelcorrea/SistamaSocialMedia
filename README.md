@@ -13,9 +13,9 @@ Sistema para profissionais e agências de Social Media: clientes, calendário ed
 | Clientes (cadastro, briefing, contrato, busca, acessos das redes com senha criptografada) | **Funcionando** com banco |
 | Conteúdos (kanban, editor, checklist, comentários internos, versões) | **Funcionando** com banco |
 | Calendário (geral e um por cliente; mês, semana, lista, filtros, arrastar para reagendar) | **Funcionando** com banco |
-| Aprovações (links seguros, página pública do cliente, histórico com filtros) | **Funcionando** com banco |
+| Aprovações (links seguros, página pública do cliente, histórico com filtros, aprovação da bio do Instagram com prévia) | **Funcionando** com banco |
 | Dashboard | **Funcionando** com banco |
-| Tarefas, arquivos, financeiro, propostas, contratos, relatórios e configurações | **Funcionando** com banco |
+| Tarefas, arquivos, financeiro (com permuta), propostas, contratos, relatórios (com visualizações de seguidores e não seguidores) e configurações | **Funcionando** com banco |
 | Painel do dono (`/admin`): agências, planos e pagamentos marcados à mão | **Funcionando** com banco |
 | IA | Protótipo com dados de exemplo |
 
@@ -86,6 +86,17 @@ Duas camadas, para que uma agência nunca veja dados de outra:
 Os testes em `tests/isolamento.test.ts` tentam ler, alterar, excluir e gravar dados de outra agência e precisam falhar. O GitHub Actions roda lint, testes e build a cada envio.
 
 **Ao criar uma tabela nova de negócio:** inclua `organizationId`, gere a migration e adicione nela `ENABLE`/`FORCE ROW LEVEL SECURITY` e a política, como em `0001_rls.sql`.
+
+## Bio do Instagram
+
+- Na ficha do cliente, a equipe escreve nome, categoria, bio (até 150 caracteres) e link, vendo a prévia do perfil.
+- "Enviar para aprovação" coloca a bio no mesmo link de aprovação dos conteúdos. O cliente aprova ou pede alteração, e a resposta aparece na ficha e em Aprovações.
+- Mudar o texto depois de enviado cria uma versão nova: a aprovação antiga não vale para texto alterado.
+
+## Permuta
+
+- Lançamento com "Permuta de serviço" guarda o que é trocado e o valor equivalente, mas fica fora dos totais em dinheiro (recebido, a receber, resultado). O financeiro mostra as permutas do mês à parte.
+- Cliente marcado como "Paga com permuta" gera a mensalidade já como permuta.
 
 ## Acessos das redes dos clientes
 

@@ -10,6 +10,8 @@ import { listarMembros } from "@/server/membros";
 import { listarTarefas } from "@/server/tarefas";
 import { ExcluirCliente } from "@/components/clientes/excluir";
 import { Acessos } from "@/components/clientes/acessos";
+import { BioInstagram } from "@/components/clientes/bio-instagram";
+import { obterBio } from "@/server/bios";
 import { listarAcessos } from "@/server/acessos";
 import { cofreConfigurado } from "@/server/cofre";
 import { obterContexto } from "@/server/contexto";
@@ -36,14 +38,18 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
     listarMembros(ctx.organizacao.id),
     veAcessos ? listarAcessos(ator, c.id) : Promise.resolve([]),
   ]);
+  const bio = await obterBio(ator, c.id);
   const posts = conteudos.sort((a, b) => (b.data ?? "9999").localeCompare(a.data ?? "9999"));
 
   const briefing = [
     ["Público-alvo", c.briefing.publico],
-    ["Objetivos", c.briefing.objetivos],
+    ["Objetivo principal", c.briefing.objetivos],
+    ["Como melhora a vida do cliente", c.briefing.beneficios ?? ""],
+    ["Diferencial", c.briefing.diferenciais],
     ["Tom de voz", c.briefing.tomDeVoz],
-    ["Diferenciais", c.briefing.diferenciais],
     ["Concorrentes", c.briefing.concorrentes],
+    ["Levar em consideração", c.briefing.cuidados ?? ""],
+    ["Não quer ver no perfil", c.briefing.evitar ?? ""],
   ] as const;
   const briefingVazio = briefing.every(([, v]) => !v) && c.briefing.pilares.length === 0;
 
@@ -114,6 +120,22 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
                 )}
               </dl>
             )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Bio do Instagram" sub="Escreva, veja a prévia e mande para o cliente aprovar" />
+            <BioInstagram
+              clienteId={c.id}
+              empresa={c.empresa}
+              usuario={c.instagram}
+              cor={c.cor}
+              podeEditar={pode(ctx.papel, "conteudo", "update")}
+              bio={bio && {
+                nome: bio.nome, categoria: bio.categoria, texto: bio.texto, link: bio.link, status: bio.status, versao: bio.versao,
+                decisaoNome: bio.decisaoNome, decisaoComentario: bio.decisaoComentario, decisaoVersao: bio.decisaoVersao,
+                decididoEm: bio.decididoEm?.toISOString() ?? null,
+              }}
+            />
           </Card>
 
           <Card>
@@ -195,7 +217,8 @@ export default async function ClientePage({ params }: PageProps<"/clientes/[id]"
           <Card>
             <CardHeader title="Contrato" />
             <div className="space-y-3 p-5 text-sm">
-              <div className="flex justify-between"><span className="text-zinc-500">Valor mensal</span><span className="font-medium tabular-nums">{brlCentavos(c.valorMensalCentavos)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-zinc-500">{c.permuta ? "Permuta (equivale a)" : "Valor mensal"}</span><span className="font-medium tabular-nums">{brlCentavos(c.valorMensalCentavos)}</span></div>
+              {c.permuta && c.permutaDescricao && <p className="rounded-lg bg-creme/60 px-3 py-2 text-xs dark:bg-zinc-800">Permuta: {c.permutaDescricao}</p>}
               <div className="flex justify-between"><span className="text-zinc-500">Vencimento</span><span>{c.vencimentoDia ? `Todo dia ${c.vencimentoDia}` : "Não definido"}</span></div>
               {c.servicos.length > 0 && (
                 <div>

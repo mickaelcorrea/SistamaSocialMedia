@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Badge, Card, CardHeader, ClienteLogo, PageHeader } from "@/components/ui";
 import { GerenciarLinks } from "@/components/conteudos/links";
 import { FiltroHistorico } from "@/components/conteudos/filtro-historico";
+import { listarBiosEmAndamento } from "@/server/bios";
+import { ROTULO_BIO } from "@/lib/bio";
 import { NovaVisita } from "@/components/nova-visita";
 import { BotaoWhats, ComWhats } from "@/components/conteudos/whatsapp";
 import { obterContexto } from "@/server/contexto";
@@ -22,7 +24,7 @@ export default async function AprovacoesPage({ searchParams }: PageProps<"/aprov
   const filtroHist = { cliente: s("h_cliente"), decisao: s("h_decisao"), origem: s("h_origem"), dias: s("h_dias"), q: s("h_q") };
   const limite = Math.min(Math.max(Number(s("h_limite")) || POR_PAGINA, POR_PAGINA), 300);
   const ator = { organizationId: ctx.organizacao.id, userId: ctx.usuario.id, papel: ctx.papel };
-  const [todos, links, decisoesMais, clientes] = await Promise.all([
+  const [todos, links, decisoesMais, clientes, bios] = await Promise.all([
     listarConteudos(ator),
     listarLinks(ator),
     listarDecisoes(ator, {
@@ -30,6 +32,7 @@ export default async function AprovacoesPage({ searchParams }: PageProps<"/aprov
       dias: Number(filtroHist.dias) || 0, busca: filtroHist.q, limite: limite + 1,
     }),
     listarClientes(ator),
+    listarBiosEmAndamento(ator),
   ]);
   const temMais = decisoesMais.length > limite;
   const decisoes = decisoesMais.slice(0, limite);
@@ -53,6 +56,25 @@ export default async function AprovacoesPage({ searchParams }: PageProps<"/aprov
 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
+        {bios.length > 0 && (
+          <Card>
+            <CardHeader title="Bios do Instagram" sub="Propostas de bio com o cliente ou voltando para ajustes" />
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {bios.map((b) => (
+                <li key={b.clienteId}>
+                  <Link href={`/clientes/${b.clienteId}`} className="flex flex-wrap items-center gap-4 px-5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                    <ClienteLogo nome={b.empresa} cor={b.cor} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">Bio · {b.empresa}</p>
+                      <p className="truncate text-xs text-zinc-500">v{b.versao}{b.status === "alteracao" && b.comentario ? ` · “${b.comentario}”` : ""}</p>
+                    </div>
+                    <Badge cor={ROTULO_BIO[b.status].cor}>{ROTULO_BIO[b.status].label}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         <Card>
           <CardHeader title="Com o cliente ou voltando para ajustes" sub={`${aguardando.length} aguardando · ${alteracao.length} com alteração pedida`} />
           {pendentes.length === 0 ? (
